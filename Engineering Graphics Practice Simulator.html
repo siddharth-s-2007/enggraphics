@@ -1,0 +1,2600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>EngiDraft Pro v3 — Engineering Graphics Practice Simulator</title>
+  <style>
+    :root {
+      --bg-base: #12161c;
+      --bg-panel: #1a2028;
+      --bg-elevated: #222933;
+      --bg-inset: #0e1319;
+      --bg-lcd: #080d12;
+      --border-light: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --accent-cyan: #38bdf8;
+      --accent-amber: #fbbf24;
+      --accent-emerald: #34d399;
+      --accent-rose: #fb7185;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+    }
+
+    /* Neoskeuomorphic Surfaces */
+    .neo-panel {
+      background: linear-gradient(145deg, #202731, #171c23);
+      border: 1px solid var(--border-light);
+      box-shadow: 5px 5px 14px rgba(0,0,0,0.55), -2px -2px 6px rgba(255,255,255,0.03), inset 0 1px 0 rgba(255,255,255,0.06);
+      border-radius: 12px;
+    }
+    .neo-inset {
+      background: var(--bg-inset);
+      border: 1px solid rgba(255,255,255,0.05);
+      box-shadow: inset 3px 3px 8px rgba(0,0,0,0.75), inset -1px -1px 4px rgba(255,255,255,0.03);
+      border-radius: 8px;
+    }
+    .neo-lcd {
+      background: linear-gradient(180deg, #070c11 0%, #0b131b 100%);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      box-shadow: inset 0 2px 7px rgba(0,0,0,0.85);
+      border-radius: 7px;
+      font-family: var(--font-mono);
+    }
+    .neo-btn {
+      background: linear-gradient(145deg, #28303c, #1c222b);
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 2px 2px 6px rgba(0,0,0,0.5), -1px -1px 4px rgba(255,255,255,0.03), inset 0 1px 0 rgba(255,255,255,0.07);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.12s ease;
+      white-space: nowrap;
+    }
+    .neo-btn:hover {
+      background: linear-gradient(145deg, #303947, #222934);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+    .neo-btn:active, .neo-btn.active {
+      background: linear-gradient(145deg, #141920, #1b222b);
+      box-shadow: inset 2px 2px 6px rgba(0,0,0,0.8), inset -1px -1px 3px rgba(255,255,255,0.04);
+      border-color: rgba(56, 189, 248, 0.65);
+      color: var(--accent-cyan);
+    }
+    .neo-btn.amber.active, .neo-btn.amber:hover { border-color: rgba(251, 191, 36, 0.65); color: var(--accent-amber); }
+    .neo-btn.emerald.active, .neo-btn.emerald:hover { border-color: rgba(52, 211, 153, 0.65); color: var(--accent-emerald); }
+    .neo-btn.rose:hover { border-color: rgba(251, 113, 133, 0.65); color: var(--accent-rose); }
+    .neo-btn.sm { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
+    .neo-btn.mono { font-family: var(--font-mono); }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: #151a21;
+      border-bottom: 1px solid var(--border-light);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(145deg, #252e3a, #171d25);
+      border: 1px solid rgba(56,189,248,0.3);
+      color: var(--accent-cyan);
+    }
+    .brand h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand h1 span { color: var(--accent-cyan); }
+    .brand-sub { font-size: 10px; font-family: var(--font-mono); color: var(--text-muted); margin-top: 1px; }
+
+    .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* Main Content Area */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .module-view {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .hidden { display: none !important; }
+
+    /* Drafting Studio Layout */
+    .studio-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      background: #171c24;
+      border-bottom: 1px solid var(--border-light);
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+    .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding-right: 8px;
+      border-right: 1px solid rgba(255,255,255,0.08);
+      flex-shrink: 0;
+    }
+    .tool-group:last-child { border-right: none; padding-right: 0; }
+
+    .studio-subbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 5px 10px;
+      background: #13181f;
+      border-bottom: 1px solid var(--border-light);
+      overflow-x: auto;
+      flex-shrink: 0;
+      font-size: 11px;
+    }
+
+    .studio-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .canvas-stage {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      position: relative;
+      background: #0d1218;
+      overflow: hidden;
+    }
+    .canvas-stage canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* HUD Overlay on Drafting Canvas */
+    .hud-bar {
+      position: absolute;
+      bottom: 10px;
+      left: 46px;
+      right: 10px;
+      pointer-events: none;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .hud-pill {
+      pointer-events: auto;
+      background: rgba(11, 16, 22, 0.88);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    }
+    .hud-pill strong { color: var(--accent-cyan); font-weight: 600; }
+    .hud-pill strong.amber { color: var(--accent-amber); }
+    .hud-pill strong.emerald { color: var(--accent-emerald); }
+
+    /* Point Label Palette & Inspector Bar */
+    .floating-subpanel {
+      position: absolute;
+      top: 36px;
+      left: 46px;
+      z-index: 15;
+      background: rgba(20, 26, 34, 0.94);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(56,189,248,0.3);
+      border-radius: 10px;
+      padding: 6px 8px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.6);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      max-width: calc(100% - 60px);
+    }
+
+    /* Practice Workbench Sidebar */
+    .practice-drawer {
+      width: 340px;
+      max-width: 88vw;
+      background: #161c24;
+      border-left: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      flex-shrink: 0;
+      transition: width 0.2s ease, transform 0.2s ease;
+    }
+    .practice-drawer.collapsed {
+      width: 0;
+      border-left: none;
+    }
+    .practice-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    @media (max-width: 960px) {
+      .practice-drawer {
+        position: absolute;
+        top: 0; right: 0; bottom: 0;
+        z-index: 25;
+        box-shadow: -8px 0 24px rgba(0,0,0,0.7);
+      }
+      .practice-drawer.collapsed {
+        transform: translateX(100%);
+        width: 320px;
+      }
+    }
+
+    /* Inputs & Sliders */
+    input.neo-input, select.neo-select {
+      background: #0b1015;
+      border: 1px solid rgba(255,255,255,0.1);
+      box-shadow: inset 2px 2px 5px rgba(0,0,0,0.75);
+      color: var(--accent-cyan);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      outline: none;
+    }
+    input.neo-input:focus, select.neo-select:focus { border-color: var(--accent-cyan); }
+    select.neo-select { color: var(--text-main); font-family: var(--font-sans); width: 100%; }
+
+    input[type="range"].neo-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 7px;
+      border-radius: 99px;
+      background: #0b1015;
+      box-shadow: inset 2px 2px 4px rgba(0,0,0,0.85);
+      outline: none;
+    }
+    input[type="range"].neo-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #475569, #1e293b);
+      border: 2px solid var(--accent-cyan);
+      cursor: pointer;
+    }
+    input[type="range"].neo-slider.amber::-webkit-slider-thumb { border-color: var(--accent-amber); }
+
+    /* Secondary 3D Modules Layout */
+    .lab-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 310px 1fr 1fr;
+      gap: 12px;
+      padding: 12px;
+      overflow-y: auto;
+    }
+    @media (max-width: 1100px) {
+      .lab-grid { grid-template-columns: 1fr; overflow-y: auto; }
+      .lab-viewport { min-height: 340px; }
+    }
+    .lab-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+    }
+    .lab-viewport {
+      display: flex;
+      flex-direction: column;
+      padding: 10px;
+      min-height: 320px;
+    }
+    .lab-canvas-wrap {
+      flex: 1;
+      min-height: 260px;
+      background: #0d1218;
+      border-radius: 8px;
+      border: 1px solid rgba(56,189,248,0.16);
+      overflow: hidden;
+      position: relative;
+    }
+    .lab-canvas-wrap canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    /* Helpers */
+    .sec-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-cyan);
+      margin: 0 0 6px 0;
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .hint-item {
+      background: rgba(56,189,248,0.08);
+      border-left: 3px solid var(--accent-cyan);
+      padding: 6px 8px;
+      border-radius: 0 6px 6px 0;
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: #e2e8f0;
+    }
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(56,189,248,0.15);
+      color: var(--accent-cyan);
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 22px; left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      opacity: 0;
+      z-index: 100;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      padding: 8px 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent-cyan);
+      border: 1px solid rgba(56,189,248,0.45);
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #10151b; }
+    ::-webkit-scrollbar-thumb { background: #2c3543; border-radius: 3px; }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 20L21 4M3 20H21M3 20V4" stroke-linecap="round"/>
+          <circle cx="14" cy="11" r="2.5" fill="#fbbf24" stroke="none"/>
+        </svg>
+      </div>
+      <div>
+        <h1>EngiDraft <span>Pro v3</span></h1>
+        <div class="brand-sub">FIRST-ANGLE ENGINEERING GRAPHICS SIMULATOR</div>
+      </div>
+    </div>
+
+    <nav class="nav-tabs">
+      <button id="tab-studio" class="neo-btn active" onclick="switchTab('studio')">📐 Drafting &amp; Practice Studio</button>
+      <button id="tab-lines3d" class="neo-btn" onclick="switchTab('lines3d')">🧊 3D Lines Lab</button>
+      <button id="tab-solids3d" class="neo-btn" onclick="switchTab('solids3d')">🔷 3D Solids &amp; Sections</button>
+    </nav>
+  </header>
+
+  <main class="workspace">
+
+    <!-- =================================================================== -->
+    <!-- PRIMARY VIEW: DRAFTING & PRACTICE STUDIO                            -->
+    <!-- =================================================================== -->
+    <section id="view-studio" class="module-view">
+
+      <!-- Primary Drafting Toolbar -->
+      <div class="studio-toolbar">
+        <!-- Tools -->
+        <div class="tool-group">
+          <button id="t-select" class="neo-btn sm" onclick="setTool('select')" title="Select & Inspect Points">↖ Select</button>
+          <button id="t-point" class="neo-btn sm active" onclick="setTool('point')" title="Mark Precision Point">⌖ Point</button>
+          <button id="t-line" class="neo-btn sm" onclick="setTool('line')" title="Draw Line">╱ Line</button>
+          <button id="t-arc" class="neo-btn sm" onclick="setTool('arc')" title="Compass Arc (Center -> Start -> Sweep)">⌒ Compass</button>
+          <button id="t-circle" class="neo-btn sm" onclick="setTool('circle')" title="Draw Circle">◯ Circle</button>
+          <button id="t-vproj" class="neo-btn sm" onclick="setTool('vproj')" title="Drop Vertical Projector across XY">│ V-Proj</button>
+          <button id="t-hlocus" class="neo-btn sm" onclick="setTool('hlocus')" title="Draw Horizontal Locus">─ H-Locus</button>
+          <button id="t-measure" class="neo-btn sm amber" onclick="setTool('measure')" title="Measure Distance & Angle">📏 Measure</button>
+          <button id="t-pan" class="neo-btn sm" onclick="setTool('pan')" title="Pan Sheet">✋ Pan</button>
+        </div>
+
+        <!-- Floating Instruments -->
+        <div class="tool-group">
+          <button id="btn-drafter" class="neo-btn sm amber active" onclick="toggleDrafter()" title="Toggle Unified Mini-Drafter (Ruler + Protractor)">📐 Mini-Drafter</button>
+        </div>
+
+        <!-- Line Styles -->
+        <div class="tool-group">
+          <button id="st-visible" class="neo-btn sm mono active" onclick="setStyle('visible')">Visible</button>
+          <button id="st-construction" class="neo-btn sm mono" onclick="setStyle('construction')">Const</button>
+          <button id="st-hidden" class="neo-btn sm mono" onclick="setStyle('hidden')">Hidden</button>
+          <button id="st-locus" class="neo-btn sm mono" onclick="setStyle('locus')">Locus</button>
+          <button id="st-cutting" class="neo-btn sm mono amber" onclick="setStyle('cutting')">Cut-Pl</button>
+        </div>
+
+        <!-- Actions -->
+        <div class="tool-group">
+          <button class="neo-btn sm" onclick="undo()" title="Undo">↩</button>
+          <button class="neo-btn sm" onclick="redo()" title="Redo">↪</button>
+          <button class="neo-btn sm" onclick="zoomBy(1.2)" title="Zoom In">＋</button>
+          <button class="neo-btn sm" onclick="zoomBy(1/1.2)" title="Zoom Out">－</button>
+          <button class="neo-btn sm" onclick="resetView()" title="Reset View">⟲ Fit</button>
+          <button class="neo-btn sm rose" onclick="clearSheet()" title="Clear Drawing">✕ Clear</button>
+        </div>
+
+        <button id="btn-toggle-drawer" class="neo-btn sm amber active" onclick="toggleDrawer()" style="margin-left:auto;">📋 Practice Workbench</button>
+      </div>
+
+      <!-- Secondary Precision & Snapping Sub-bar -->
+      <div class="studio-subbar">
+        <!-- Snaps & Grid -->
+        <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+          <span style="color:var(--text-dim);font-family:var(--font-mono);">SNAP:</span>
+          <button id="sn-grid" class="neo-btn sm mono active" onclick="toggleSnap('grid')">Grid</button>
+          <button id="sn-pts" class="neo-btn sm mono active" onclick="toggleSnap('pts')">Pts/Int</button>
+          <button id="sn-polar" class="neo-btn sm mono emerald active" onclick="toggleSnap('polar')">Polar 15°</button>
+          <button id="sn-ortho" class="neo-btn sm mono" onclick="toggleSnap('ortho')">Ortho</button>
+          <button id="sn-ruler" class="neo-btn sm mono amber active" onclick="toggleSnap('ruler')">Drafter</button>
+          <button id="btn-grid-step" class="neo-btn sm mono" onclick="cycleGridStep()">Grid: 5mm</button>
+        </div>
+
+        <!-- Unified Mini-Drafter Angle Controls -->
+        <div id="drafter-angle-bar" style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+          <span style="color:var(--accent-amber);font-family:var(--font-mono);">DRAFTER ∠:</span>
+          <button class="neo-btn sm mono" onclick="nudgeDrafter(-1)">-1°</button>
+          <input id="drafter-ang-inp" type="number" step="0.5" class="neo-input" style="width:54px;padding:3px 5px;font-size:11px;" value="0" onchange="setDrafterAngle(parseFloat(this.value)||0)">
+          <button class="neo-btn sm mono" onclick="nudgeDrafter(1)">+1°</button>
+          <button class="neo-btn sm mono" onclick="setDrafterAngle(0)">0°</button>
+          <button class="neo-btn sm mono" onclick="setDrafterAngle(30)">+30°</button>
+          <button class="neo-btn sm mono" onclick="setDrafterAngle(45)">+45°</button>
+          <button class="neo-btn sm mono" onclick="setDrafterAngle(60)">+60°</button>
+          <button class="neo-btn sm mono" onclick="setDrafterAngle(90)">+90°</button>
+          <button class="neo-btn sm mono" onclick="setDrafterAngle(-30)">-30°</button>
+          <button class="neo-btn sm mono" onclick="setDrafterAngle(-45)">-45°</button>
+          <button class="neo-btn sm mono" onclick="setDrafterAngle(-60)">-60°</button>
+        </div>
+      </div>
+
+      <!-- Studio Body: Canvas + Collapsible Practice Workbench -->
+      <div class="studio-body">
+        <div class="canvas-stage">
+          <canvas id="canvas-studio"></canvas>
+
+          <!-- Point Label Palette (visible when Point tool is active) -->
+          <div id="point-palette" class="floating-subpanel">
+            <span style="font-size:10px;font-family:var(--font-mono);color:var(--accent-cyan);font-weight:700;">LABEL:</span>
+            <div id="label-chips" style="display:flex;gap:3px;flex-wrap:wrap;"></div>
+            <input id="custom-pt-label" type="text" class="neo-input" style="width:52px;padding:2px 6px;font-size:11px;" value="a'" placeholder="lbl">
+          </div>
+
+          <!-- Precision Polar Input Bar (visible when Line tool is active) -->
+          <div id="polar-bar" class="floating-subpanel hidden">
+            <span style="font-size:10px;font-family:var(--font-mono);color:var(--accent-emerald);font-weight:700;">POLAR:</span>
+            <input id="plot-len" type="number" step="0.5" class="neo-input" style="width:62px;padding:3px 6px;font-size:11px;" placeholder="Len mm" value="70">
+            <button id="btn-lock-len" class="neo-btn sm mono" onclick="toggleLockLen()" title="Lock Length while dragging">🔓 L</button>
+            <input id="plot-ang" type="number" step="0.5" class="neo-input" style="width:58px;padding:3px 6px;font-size:11px;" placeholder="Ang °" value="30">
+            <button id="btn-lock-ang" class="neo-btn sm mono" onclick="toggleLockAng()" title="Lock Angle while dragging">🔓 ∠</button>
+            <button class="neo-btn sm emerald" onclick="plotPrecisionLine()" title="Draw immediately from last point">Draw ↵</button>
+            <span style="width:1px;height:16px;background:rgba(255,255,255,0.12);margin:0 2px;"></span>
+            <button class="neo-btn sm mono" onclick="quickPolarAng(0)">0°</button>
+            <button class="neo-btn sm mono" onclick="quickPolarAng(30)">+30°</button>
+            <button class="neo-btn sm mono" onclick="quickPolarAng(45)">+45°</button>
+            <button class="neo-btn sm mono" onclick="quickPolarAng(60)">+60°</button>
+            <button class="neo-btn sm mono" onclick="quickPolarAng(90)">+90°</button>
+            <button class="neo-btn sm mono" onclick="quickPolarAng(-30)">-30°</button>
+            <button class="neo-btn sm mono" onclick="quickPolarAng(-45)">-45°</button>
+            <button class="neo-btn sm mono" onclick="quickPolarAng(-60)">-60°</button>
+            <button class="neo-btn sm mono" onclick="quickPolarAng(-90)">-90°</button>
+          </div>
+
+          <!-- Dedicated Compass Control Bar (visible when Compass/Arc tool is active) -->
+          <div id="compass-bar" class="floating-subpanel hidden" style="border-color:rgba(56,189,248,0.45);">
+            <span style="font-size:10px;font-family:var(--font-mono);color:var(--accent-cyan);font-weight:700;">COMPASS:</span>
+            <span id="compass-step-badge" class="badge">1/3: Click Center</span>
+            <span style="font-size:10px;font-family:var(--font-mono);color:var(--text-muted);">R:</span>
+            <input id="compass-rad" type="number" step="0.5" min="1" class="neo-input" style="width:60px;padding:3px 6px;font-size:11px;" placeholder="mm" value="50">
+            <button id="btn-lock-rad" class="neo-btn sm mono" onclick="toggleLockRad()" title="Lock Compass Radius (mm)">🔓 R</button>
+            <button id="btn-flip-arc" class="neo-btn sm mono" onclick="toggleFlipArc()" title="Flip Arc Sweep Direction (Short/Reflex)">⇄ Flip</button>
+            <button class="neo-btn sm rose" onclick="cancelArc()" title="Cancel current arc (Esc)">✕ Reset</button>
+          </div>
+
+          <!-- Instant Measure Readout Pill (visible when Measure tool inspects a line/angle) -->
+          <div id="measure-readout" class="floating-subpanel hidden" style="border-color:rgba(251,191,36,0.55);">
+            <span style="font-size:10px;font-family:var(--font-mono);color:var(--accent-amber);font-weight:700;">MEASURE:</span>
+            <span id="measure-text" style="font-family:var(--font-mono);font-size:11px;color:#f8fafc;">Tap any line or drag between 2 points</span>
+            <button class="neo-btn sm" onclick="clearMeasure()">✕</button>
+          </div>
+
+          <!-- Point Inspector (visible when a point is selected in Select mode) -->
+          <div id="point-inspector" class="floating-subpanel hidden">
+            <span style="font-size:10px;font-family:var(--font-mono);color:var(--accent-amber);font-weight:700;">INSPECT PT:</span>
+            <input id="insp-label" type="text" class="neo-input" style="width:54px;padding:3px 6px;font-size:11px;">
+            <span id="insp-coords" style="font-family:var(--font-mono);font-size:11px;color:#e2e8f0;"></span>
+            <button class="neo-btn sm emerald" onclick="renameSelectedPoint()">Rename</button>
+            <button class="neo-btn sm rose" onclick="deleteSelectedPoint()">Delete</button>
+          </div>
+
+          <!-- Live HUD Readout -->
+          <div class="hud-bar">
+            <div class="hud-pill">
+              <span>XY: <strong id="hud-coord">0.0, 0.0 mm</strong></span>
+              <span id="hud-rel" style="color:var(--accent-emerald);">on XY</span>
+              <span>LEN: <strong id="hud-len" class="amber">0.0 mm</strong></span>
+              <span>ANG: <strong id="hud-ang" class="emerald">0.0°</strong></span>
+            </div>
+            <div class="hud-pill" id="hud-hint">Click anywhere to mark point a'</div>
+          </div>
+        </div>
+
+        <!-- Collapsible Practice Workbench Drawer -->
+        <aside id="practice-drawer" class="practice-drawer">
+          <div style="padding:10px 12px;border-bottom:1px solid var(--border-light);display:flex;align-items:center;justify-content:space-between;">
+            <span class="sec-title" style="margin:0;color:var(--accent-amber);">Practice Workbench (KTU 1st-Angle)</span>
+            <button class="neo-btn sm" onclick="toggleDrawer()">✕</button>
+          </div>
+
+          <div class="practice-scroll">
+            <!-- Problem Selector -->
+            <div>
+              <label style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:4px;">Select Practice Question</label>
+              <select id="sel-problem" class="neo-select" onchange="selectProblem(Number(this.value))"></select>
+            </div>
+
+            <!-- Problem Statement -->
+            <div id="prob-statement" class="neo-inset" style="padding:10px;font-size:12px;line-height:1.5;color:#e2e8f0;"></div>
+
+            <!-- Solution Overlay & Auto-Verify Controls -->
+            <div class="grid-2">
+              <button id="btn-sol-overlay" class="neo-btn sm emerald" onclick="toggleSolutionOverlay()">👁 Solution: OFF</button>
+              <button class="neo-btn sm amber" onclick="verifyMarkedPoints()">✓ Verify Points</button>
+            </div>
+            <div id="pt-verify-result" class="neo-inset hidden" style="padding:8px;font-family:var(--font-mono);font-size:11px;line-height:1.5;"></div>
+
+            <!-- Step-by-Step Hints -->
+            <div class="neo-panel" style="padding:10px;">
+              <div class="row" style="margin-bottom:6px;">
+                <span class="sec-title" style="margin:0;">Step-by-Step Hints</span>
+                <button class="neo-btn sm" onclick="revealNextHint()">+ Next Hint</button>
+              </div>
+              <div id="hints-container" style="display:flex;flex-direction:column;gap:6px;"></div>
+            </div>
+
+            <!-- Mathematical Answer Checker -->
+            <div id="answer-checker-box" class="neo-panel" style="padding:10px;">
+              <div class="row" style="margin-bottom:8px;">
+                <span class="sec-title" style="margin:0;color:var(--accent-emerald);">Check Measured Answers</span>
+                <span class="badge">±1.5mm / ±1.5°</span>
+              </div>
+              <div id="answer-inputs" class="grid-2" style="margin-bottom:8px;"></div>
+              <button class="neo-btn emerald" style="width:100%;" onclick="checkProblemAnswers()">Check My Work</button>
+              <div id="answer-feedback" class="neo-inset hidden" style="margin-top:8px;padding:8px;font-family:var(--font-mono);font-size:11px;line-height:1.5;"></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECONDARY TAB 1: 3D LINES LAB                                       -->
+    <!-- =================================================================== -->
+    <section id="view-lines3d" class="module-view hidden">
+      <div class="lab-grid">
+        <div class="lab-controls">
+          <div class="neo-panel" style="padding:12px;display:flex;flex-direction:column;gap:10px;">
+            <div class="row"><span class="sec-title" style="margin:0;">Line Parameters</span><button class="neo-btn sm" onclick="resetLines3D()">Reset</button></div>
+            <div>
+              <div class="row" style="font-size:12px;margin-bottom:3px;"><span>True Length (TL)</span><strong id="l3-tl-val" style="font-family:var(--font-mono);color:var(--accent-amber);">70 mm</strong></div>
+              <input id="l3-tl" type="range" class="neo-slider amber" min="30" max="110" value="70">
+            </div>
+            <div>
+              <div class="row" style="font-size:12px;margin-bottom:3px;"><span>Inclination to HP (θ)</span><strong id="l3-th-val" style="font-family:var(--font-mono);color:var(--accent-cyan);">30°</strong></div>
+              <input id="l3-th" type="range" class="neo-slider" min="0" max="75" value="30">
+            </div>
+            <div>
+              <div class="row" style="font-size:12px;margin-bottom:3px;"><span>Inclination to VP (φ)</span><strong id="l3-ph-val" style="font-family:var(--font-mono);color:var(--accent-cyan);">45°</strong></div>
+              <input id="l3-ph" type="range" class="neo-slider" min="0" max="75" value="45">
+            </div>
+            <div class="grid-2">
+              <div>
+                <div class="row" style="font-size:11px;margin-bottom:3px;"><span>h (HP)</span><span id="l3-h-val" style="font-family:var(--font-mono);color:var(--accent-cyan);">15mm</span></div>
+                <input id="l3-h" type="range" class="neo-slider" min="10" max="50" value="15">
+              </div>
+              <div>
+                <div class="row" style="font-size:11px;margin-bottom:3px;"><span>d (VP)</span><span id="l3-d-val" style="font-family:var(--font-mono);color:var(--accent-cyan);">20mm</span></div>
+                <input id="l3-d" type="range" class="neo-slider" min="10" max="50" value="20">
+              </div>
+            </div>
+            <div style="border-top:1px solid var(--border-light);padding-top:8px;">
+              <div class="row" style="font-size:12px;margin-bottom:3px;"><span style="color:var(--accent-amber);font-weight:600;">Unfold HP (3D → 2D)</span><strong id="l3-uf-val" style="font-family:var(--font-mono);color:var(--accent-amber);">0°</strong></div>
+              <input id="l3-uf" type="range" class="neo-slider amber" min="0" max="90" value="0">
+            </div>
+          </div>
+
+          <div class="neo-panel" style="padding:12px;">
+            <span class="sec-title">Calculated Readouts</span>
+            <div class="grid-2">
+              <div class="neo-lcd" style="padding:8px;"><div style="font-size:10px;color:var(--text-muted);">FVL</div><div id="l3-fvl" style="font-size:15px;font-weight:700;color:var(--accent-cyan);">--</div></div>
+              <div class="neo-lcd" style="padding:8px;"><div style="font-size:10px;color:var(--text-muted);">TVL</div><div id="l3-tvl" style="font-size:15px;font-weight:700;color:var(--accent-cyan);">--</div></div>
+              <div class="neo-lcd" style="padding:8px;"><div style="font-size:10px;color:var(--text-muted);">Apparent α</div><div id="l3-alp" style="font-size:15px;font-weight:700;color:var(--accent-amber);">--</div></div>
+              <div class="neo-lcd" style="padding:8px;"><div style="font-size:10px;color:var(--text-muted);">Apparent β</div><div id="l3-bet" style="font-size:15px;font-weight:700;color:var(--accent-amber);">--</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="neo-panel lab-viewport">
+          <div class="row" style="margin-bottom:6px;"><span class="sec-title" style="margin:0;">3D First-Quadrant Viewport</span><span style="font-size:10px;font-family:var(--font-mono);color:var(--text-muted);">Drag to Orbit</span></div>
+          <div class="lab-canvas-wrap"><canvas id="canvas-l3-3d"></canvas></div>
+        </div>
+
+        <div class="neo-panel lab-viewport">
+          <div class="row" style="margin-bottom:6px;"><span class="sec-title" style="margin:0;color:var(--accent-emerald);">Synced 2D Orthographic Sheet</span><span class="badge">1st Angle</span></div>
+          <div class="lab-canvas-wrap"><canvas id="canvas-l3-2d"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECONDARY TAB 2: 3D SOLIDS & SECTIONS                               -->
+    <!-- =================================================================== -->
+    <section id="view-solids3d" class="module-view hidden">
+      <div class="lab-grid">
+        <div class="lab-controls">
+          <div class="neo-panel" style="padding:12px;display:flex;flex-direction:column;gap:10px;">
+            <span class="sec-title">Solid &amp; Section Plane</span>
+            <select id="s3-type" class="neo-select">
+              <option value="sq_prism">Square Prism</option>
+              <option value="pent_prism">Pentagonal Prism</option>
+              <option value="hex_prism" selected>Hexagonal Prism</option>
+              <option value="sq_pyramid">Square Pyramid</option>
+              <option value="pent_pyramid">Pentagonal Pyramid</option>
+              <option value="cone">Right Circular Cone</option>
+              <option value="cylinder">Right Circular Cylinder</option>
+            </select>
+            <div>
+              <div class="row" style="font-size:12px;margin-bottom:3px;"><span>Base Size / Dia</span><span id="s3-base-val" style="font-family:var(--font-mono);color:var(--accent-cyan);">50 mm</span></div>
+              <input id="s3-base" type="range" class="neo-slider" min="30" max="80" value="50">
+            </div>
+            <div>
+              <div class="row" style="font-size:12px;margin-bottom:3px;"><span>Axis Height</span><span id="s3-h-val" style="font-family:var(--font-mono);color:var(--accent-cyan);">70 mm</span></div>
+              <input id="s3-h" type="range" class="neo-slider" min="40" max="100" value="70">
+            </div>
+            <div>
+              <div class="row" style="font-size:12px;margin-bottom:3px;"><span>Base Rotation</span><span id="s3-rot-val" style="font-family:var(--font-mono);color:var(--accent-cyan);">0°</span></div>
+              <input id="s3-rot" type="range" class="neo-slider" min="0" max="90" value="0">
+            </div>
+            <div style="border-top:1px solid var(--border-light);padding-top:8px;display:flex;flex-direction:column;gap:8px;">
+              <div class="row"><span class="sec-title" style="margin:0;color:var(--accent-amber);">Cutting Plane</span><button id="s3-sec-btn" class="neo-btn sm amber active" onclick="toggleS3Sec()">ON</button></div>
+              <div>
+                <div class="row" style="font-size:12px;margin-bottom:3px;"><span>Cut Height</span><span id="s3-ch-val" style="font-family:var(--font-mono);color:var(--accent-amber);">35 mm</span></div>
+                <input id="s3-ch" type="range" class="neo-slider amber" min="15" max="85" value="50">
+              </div>
+              <div>
+                <div class="row" style="font-size:12px;margin-bottom:3px;"><span>Inclination to HP</span><span id="s3-ca-val" style="font-family:var(--font-mono);color:var(--accent-amber);">45°</span></div>
+                <input id="s3-ca" type="range" class="neo-slider amber" min="0" max="70" value="45">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="neo-panel lab-viewport">
+          <div class="row" style="margin-bottom:6px;"><span class="sec-title" style="margin:0;">3D Solid &amp; Cutting Plane</span><span style="font-size:10px;font-family:var(--font-mono);color:var(--text-muted);">Drag to Orbit</span></div>
+          <div class="lab-canvas-wrap"><canvas id="canvas-s3-3d"></canvas></div>
+        </div>
+
+        <div class="neo-panel lab-viewport">
+          <div class="row" style="margin-bottom:6px;"><span class="sec-title" style="margin:0;color:var(--accent-emerald);">FV, Sectional TV &amp; True Shape</span><span class="badge">45° Hatch</span></div>
+          <div class="lab-canvas-wrap"><canvas id="canvas-s3-2d"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div id="toast" class="neo-panel"></div>
+
+<script>
+/* ============================================================================
+   CORE UTILITIES & NAVIGATION
+   ============================================================================ */
+const DEG = Math.PI / 180;
+const RAD = 180 / Math.PI;
+let activeTab = 'studio';
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window._tTimer);
+  window._tTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  ['studio', 'lines3d', 'solids3d'].forEach(id => {
+    document.getElementById('view-' + id).classList.toggle('hidden', id !== tab);
+    document.getElementById('tab-' + id).classList.toggle('active', id === tab);
+  });
+  setTimeout(resizeActive, 25);
+}
+
+function setupHiDPI(canvas) {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.max(100, Math.floor(rect.width));
+  const h = Math.max(100, Math.floor(rect.height));
+  if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+
+/* ============================================================================
+   DRAFTING & PRACTICE STUDIO (PRIMARY MODULE)
+   ============================================================================ */
+const RULER_TOP = 26;
+const RULER_LEFT = 36;
+
+const LABEL_LIST = ["a'", "a", "b1'", "b'", "b2", "b", "p'", "p", "q'", "q", "o'", "o", "HT", "VT", "1'", "1", "2'", "2"];
+
+const LINE_STYLES = {
+  visible:      { color: '#f8fafc', width: 2.4, dash: [] },
+  construction: { color: '#64748b', width: 1.0, dash: [] },
+  hidden:       { color: '#cbd5e1', width: 1.5, dash: [6, 4] },
+  locus:        { color: '#38bdf8', width: 1.3, dash: [12, 4, 2, 4] },
+  cutting:      { color: '#fbbf24', width: 2.2, dash: [14, 4, 2, 4, 2, 4] }
+};
+
+const studio = {
+  // Camera: world (mm) <-> screen (px). World Y > 0 is ABOVE XY!
+  panX: 0,
+  panY: 0,
+  zoom: 3.6, // px per mm
+
+  // Tool & style
+  tool: 'point',
+  style: 'visible',
+  gridStep: 5, // 1, 5, 10 mm
+  snaps: { grid: true, pts: true, polar: true, ortho: false, ruler: true },
+
+  // Polar locks
+  lockLen: false,
+  lockAng: false,
+  lockRad: false,
+  arcFlip: false,
+
+  // Entities in world mm
+  shapes: [],   // {type:'line', x1,y1,x2,y2, style} | {type:'circle', cx,cy,r, style} | {type:'arc', cx,cy,r, a1,a2, ccw, style}
+  points: [],   // {id, x, y, label}
+  undoStack: [],
+  redoStack: [],
+
+  // Point marking & selection
+  nextLabelIdx: 0,
+  selectedPtId: null,
+  lastPt: { x: -40, y: 15 },
+
+  // Unified Mini-Drafter (Pivot at 0mm + Built-in Horizontal-Aligned Protractor Dial)
+  drafter: { active: true, x: -40, y: 15, angle: 0, len: 140, h: 14, dragMode: null, offset: {x:0,y:0} },
+
+  // Measure tool inspection state
+  measureSel: [], // indices of tapped line shapes (up to 2)
+  measureDim: null, // {a, b} temporary drag measurement
+
+  // Drawing interaction
+  mouseScreen: { x: 200, y: 200 },
+  mouseWorld: { x: 0, y: 0 },
+  snappedWorld: { x: 0, y: 0 },
+  snapTag: '',
+  isDown: false,
+  startWorld: null,
+  panStart: null,
+  arcStep: 0,
+  arcCenter: null,
+  arcRadius: 0,
+  arcStartAng: 0,
+
+  // Practice Workbench
+  problemIdx: 0,
+  hintsRevealed: 0,
+  showSolution: false
+};
+
+// Coordinate transforms
+function w2s(wx, wy, w, h) {
+  const cx = RULER_LEFT + (w - RULER_LEFT) * 0.5 + studio.panX;
+  const cy = RULER_TOP + (h - RULER_TOP) * 0.5 + studio.panY;
+  return { x: cx + wx * studio.zoom, y: cy - wy * studio.zoom };
+}
+function s2w(sx, sy, w, h) {
+  const cx = RULER_LEFT + (w - RULER_LEFT) * 0.5 + studio.panX;
+  const cy = RULER_TOP + (h - RULER_TOP) * 0.5 + studio.panY;
+  return { x: (sx - cx) / studio.zoom, y: (cy - sy) / studio.zoom };
+}
+
+function saveHistory() {
+  studio.undoStack.push(JSON.stringify({ shapes: studio.shapes, points: studio.points }));
+  if (studio.undoStack.length > 50) studio.undoStack.shift();
+  studio.redoStack = [];
+}
+
+function undo() {
+  if (!studio.undoStack.length) return;
+  studio.redoStack.push(JSON.stringify({ shapes: studio.shapes, points: studio.points }));
+  const prev = JSON.parse(studio.undoStack.pop());
+  studio.shapes = prev.shapes; studio.points = prev.points;
+  studio.selectedPtId = null; updateInspector(); drawStudio();
+}
+
+function redo() {
+  if (!studio.redoStack.length) return;
+  studio.undoStack.push(JSON.stringify({ shapes: studio.shapes, points: studio.points }));
+  const next = JSON.parse(studio.redoStack.pop());
+  studio.shapes = next.shapes; studio.points = next.points;
+  studio.selectedPtId = null; updateInspector(); drawStudio();
+}
+
+function clearSheet() {
+  saveHistory();
+  studio.shapes = [];
+  studio.points = [];
+  studio.selectedPtId = null;
+  updateInspector();
+  drawStudio();
+  showToast('Drafting sheet cleared');
+}
+
+function zoomBy(factor) {
+  studio.zoom = Math.max(1.2, Math.min(14, studio.zoom * factor));
+  drawStudio();
+}
+
+function resetView() {
+  studio.panX = 0; studio.panY = 0; studio.zoom = 3.6;
+  drawStudio();
+}
+
+function setTool(t) {
+  studio.tool = t;
+  studio.arcStep = 0;
+  studio.arcFlip = false;
+  studio.isDown = false;
+  ['select','point','line','arc','circle','vproj','hlocus','measure','pan'].forEach(id => {
+    document.getElementById('t-' + id).classList.toggle('active', id === t);
+  });
+  document.getElementById('point-palette').classList.toggle('hidden', t !== 'point');
+  document.getElementById('polar-bar').classList.toggle('hidden', t !== 'line');
+  document.getElementById('compass-bar').classList.toggle('hidden', t !== 'arc');
+  document.getElementById('measure-readout').classList.toggle('hidden', t !== 'measure');
+  if (t !== 'select') { studio.selectedPtId = null; updateInspector(); }
+  if (t !== 'measure') { studio.measureSel = []; studio.measureDim = null; }
+  const hints = {
+    select: 'Click any marked point to inspect, rename, or delete it',
+    point: `Click anywhere to mark point "${getCurrentLabel()}"`,
+    line: 'Drag with live polar HUD, lock Len/Ang, or click Draw ↵',
+    arc: '1. Click Center (or drag to start) → 2. Click Start → 3. Sweep & Click End',
+    circle: 'Click center & drag to set radius',
+    vproj: 'Click a point to drop a vertical construction projector across XY',
+    hlocus: 'Click a point to draw a horizontal locus line',
+    measure: 'Tap any line to inspect, tap 2 lines for included angle, or drag 2 pts',
+    pan: 'Drag anywhere to pan the drafting sheet'
+  };
+  document.getElementById('hud-hint').textContent = hints[t];
+  updateCompassUI();
+  drawStudio();
+}
+function toggleDrafter() {
+  studio.drafter.active = !studio.drafter.active;
+  document.getElementById('btn-drafter').classList.toggle('active', studio.drafter.active);
+  document.getElementById('drafter-angle-bar').style.display = studio.drafter.active ? 'flex' : 'none';
+  drawStudio();
+}
+
+function setDrafterAngle(deg) {
+  // Normalize to (-180, 180]
+  while (deg > 180) deg -= 360;
+  while (deg <= -180) deg += 360;
+  studio.drafter.angle = deg;
+  const inp = document.getElementById('drafter-ang-inp');
+  if (inp) inp.value = Number(deg.toFixed(1));
+  drawStudio();
+}
+
+function nudgeDrafter(delta) {
+  setDrafterAngle(studio.drafter.angle + delta);
+}
+
+function toggleLockLen() {
+  studio.lockLen = !studio.lockLen;
+  const b = document.getElementById('btn-lock-len');
+  b.classList.toggle('active', studio.lockLen);
+  b.classList.toggle('amber', studio.lockLen);
+  b.textContent = studio.lockLen ? '🔒 L' : '🔓 L';
+}
+
+function toggleLockAng() {
+  studio.lockAng = !studio.lockAng;
+  const b = document.getElementById('btn-lock-ang');
+  b.classList.toggle('active', studio.lockAng);
+  b.classList.toggle('emerald', studio.lockAng);
+  b.textContent = studio.lockAng ? '🔒 ∠' : '🔓 ∠';
+}
+
+function quickPolarAng(deg) {
+  document.getElementById('plot-ang').value = deg;
+  if (!studio.lockAng) toggleLockAng();
+  showToast(`Angle set & locked to ${deg > 0 ? '+' + deg : deg}°`);
+}
+
+function normAngleRad(a) {
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a <= -Math.PI) a += Math.PI * 2;
+  return a;
+}
+
+function getArcSweepCCW(a1, a2) {
+  const diff = normAngleRad(a2 - a1);
+  return studio.arcFlip ? (diff < 0) : (diff >= 0);
+}
+
+function toggleLockRad() {
+  studio.lockRad = !studio.lockRad;
+  const b = document.getElementById('btn-lock-rad');
+  b.classList.toggle('active', studio.lockRad);
+  b.classList.toggle('amber', studio.lockRad);
+  b.textContent = studio.lockRad ? '🔒 R' : '🔓 R';
+  if (studio.lockRad) showToast(`Compass radius locked to ${document.getElementById('compass-rad').value} mm`);
+}
+
+function toggleFlipArc() {
+  studio.arcFlip = !studio.arcFlip;
+  const b = document.getElementById('btn-flip-arc');
+  b.classList.toggle('active', studio.arcFlip);
+  drawStudio();
+}
+
+function cancelArc() {
+  studio.arcStep = 0;
+  studio.arcFlip = false;
+  studio.isDown = false;
+  document.getElementById('btn-flip-arc').classList.remove('active');
+  updateCompassUI();
+  drawStudio();
+}
+
+function updateCompassUI() {
+  const badge = document.getElementById('compass-step-badge');
+  if (!badge) return;
+  const steps = ['1/3: Click Center', '2/3: Click Start / Radius', '3/3: Sweep & Click End'];
+  badge.textContent = steps[studio.arcStep] || steps[0];
+}
+
+function clearMeasure() {
+  studio.measureSel = [];
+  studio.measureDim = null;
+  document.getElementById('measure-text').textContent = 'Tap any line or drag between 2 points';
+  drawStudio();
+}
+
+function toggleDrawer() {
+  const drawer = document.getElementById('practice-drawer');
+  const collapsed = drawer.classList.toggle('collapsed');
+  document.getElementById('btn-toggle-drawer').classList.toggle('active', !collapsed);
+  setTimeout(drawStudio, 220);
+}
+
+function setStyle(s) {
+  studio.style = s;
+  ['visible', 'construction', 'hidden', 'locus', 'cutting'].forEach(id => {
+    const el = document.getElementById('st-' + id);
+    if (el) el.classList.toggle('active', id === s);
+  });
+}
+
+function toggleSnap(k) {
+  studio.snaps[k] = !studio.snaps[k];
+  const el = document.getElementById('sn-' + k);
+  if (el) el.classList.toggle('active', studio.snaps[k]);
+}
+
+function cycleGridStep() {
+  studio.gridStep = studio.gridStep === 5 ? 10 : (studio.gridStep === 10 ? 1 : 5);
+  document.getElementById('btn-grid-step').textContent = `Grid: ${studio.gridStep}mm`;
+  drawStudio();
+}
+
+function plotPrecisionLine() {
+  const len = parseFloat(document.getElementById('plot-len').value);
+  const ang = parseFloat(document.getElementById('plot-ang').value);
+  if (isNaN(len) || len <= 0 || isNaN(ang)) {
+    showToast('Enter a valid Length (mm) and Angle (°)');
+    return;
+  }
+  // Anchor from selected point, last marked point, or Mini-Drafter pivot
+  const selPt = studio.points.find(p => p.id === studio.selectedPtId);
+  const origin = selPt || studio.lastPt || { x: studio.drafter.x, y: studio.drafter.y };
+  const x2 = origin.x + len * Math.cos(ang * DEG);
+  const y2 = origin.y + len * Math.sin(ang * DEG);
+  saveHistory();
+  studio.shapes.push({ type: 'line', x1: origin.x, y1: origin.y, x2, y2, style: studio.style });
+  studio.lastPt = { x: x2, y: y2 };
+  drawStudio();
+  showToast(`Drew ${len.toFixed(1)}mm line at ${ang > 0 ? '+' : ''}${ang.toFixed(1)}°`);
+}
+
+// Snapping Engine (Points, Endpoints, Line-Line & Arc-Line Intersections, Mini-Drafter, Polar, XY, Grid, Ortho)
+function snapPoint(wx, wy, orthoRef = null) {
+  const tolMm = 10 / studio.zoom;
+  let sx = wx, sy = wy, tag = '';
+
+  // 0a. Compass Step 1 (Radius Lock): constrain Start Point to locked radius
+  if (studio.tool === 'arc' && studio.arcStep === 1 && studio.arcCenter && studio.lockRad) {
+    const rVal = parseFloat(document.getElementById('compass-rad').value);
+    if (!isNaN(rVal) && rVal > 0) {
+      const ang = Math.atan2(wy - studio.arcCenter.y, wx - studio.arcCenter.x);
+      return {
+        x: studio.arcCenter.x + rVal * Math.cos(ang),
+        y: studio.arcCenter.y + rVal * Math.sin(ang),
+        tag: `LOCK R=${rVal.toFixed(1)}mm`
+      };
+    }
+  }
+
+  // 0b. Compass Step 2 (Sweeping Arc): magnetically snap to Circle-Line intersections (Locus cuts) & marked points
+  if (studio.tool === 'arc' && studio.arcStep === 2 && studio.arcCenter) {
+    const c = { cx: studio.arcCenter.x, cy: studio.arcCenter.y, r: studio.arcRadius };
+    const lines = studio.shapes.filter(s => s.type === 'line');
+    for (const l of lines) {
+      const pts = circleLineIntersect(c, l);
+      for (const I of pts) {
+        if (Math.hypot(I.x - wx, I.y - wy) < tolMm * 1.4) {
+          return { x: I.x, y: I.y, tag: 'CUT ×' };
+        }
+      }
+    }
+    for (const p of studio.points) {
+      if (Math.hypot(p.x - wx, p.y - wy) < tolMm * 1.2) {
+        const ang = Math.atan2(p.y - c.cy, p.x - c.cx);
+        return {
+          x: c.cx + c.r * Math.cos(ang),
+          y: c.cy + c.r * Math.sin(ang),
+          tag: `ARC->${p.label}`
+        };
+      }
+    }
+    let ang = Math.atan2(wy - c.cy, wx - c.cx);
+    if (studio.snaps.polar) {
+      const deg = ang * RAD;
+      const snappedDeg = Math.round(deg / 15) * 15;
+      if (Math.abs(deg - snappedDeg) < 2.8) {
+        ang = snappedDeg * DEG;
+        tag = `ARC ${snappedDeg > 0 ? '+' + snappedDeg : snappedDeg}°`;
+      }
+    }
+    return {
+      x: c.cx + c.r * Math.cos(ang),
+      y: c.cy + c.r * Math.sin(ang),
+      tag: tag || `R=${c.r.toFixed(1)}mm`
+    };
+  }
+
+  // 0c. If dragging Line with Lock Length, Lock Angle, or Polar 15° snap active
+  if (orthoRef && studio.tool === 'line') {
+    let dx = wx - orthoRef.x, dy = wy - orthoRef.y;
+    let len = Math.hypot(dx, dy);
+    let ang = Math.atan2(dy, dx) * RAD;
+    let locked = false;
+
+    if (studio.lockLen) {
+      const lVal = parseFloat(document.getElementById('plot-len').value);
+      if (!isNaN(lVal) && lVal > 0) { len = lVal; locked = true; }
+    }
+    if (studio.lockAng) {
+      const aVal = parseFloat(document.getElementById('plot-ang').value);
+      if (!isNaN(aVal)) { ang = aVal; locked = true; }
+    } else if (studio.snaps.polar) {
+      const snappedA = Math.round(ang / 15) * 15;
+      if (Math.abs(ang - snappedA) < 3.2) {
+        ang = snappedA;
+        tag = `POLAR ${snappedA > 0 ? '+' + snappedA : snappedA}°`;
+      }
+    }
+
+    if (locked) {
+      if (studio.snaps.grid && !studio.lockLen) len = Math.round(len / studio.gridStep) * studio.gridStep;
+      return {
+        x: orthoRef.x + len * Math.cos(ang * DEG),
+        y: orthoRef.y + len * Math.sin(ang * DEG),
+        tag: `LOCK ${studio.lockLen ? len.toFixed(0) + 'mm ' : ''}${studio.lockAng ? (ang > 0 ? '+' : '') + ang.toFixed(0) + '°' : ''}`.trim()
+      };
+    } else if (tag.startsWith('POLAR')) {
+      if (studio.snaps.grid) len = Math.round(len / studio.gridStep) * studio.gridStep;
+      return {
+        x: orthoRef.x + len * Math.cos(ang * DEG),
+        y: orthoRef.y + len * Math.sin(ang * DEG),
+        tag
+      };
+    }
+  }
+
+  // 1. Snap to Marked Points, Endpoints & Intersections (Line-Line & Arc-Line)
+  if (studio.snaps.pts) {
+    for (const p of studio.points) {
+      if (Math.hypot(p.x - wx, p.y - wy) < tolMm) {
+        return { x: p.x, y: p.y, tag: `PT ${p.label}` };
+      }
+    }
+
+    for (const sh of studio.shapes) {
+      if (sh.type === 'line') {
+        if (Math.hypot(sh.x1 - wx, sh.y1 - wy) < tolMm) return { x: sh.x1, y: sh.y1, tag: 'END' };
+        if (Math.hypot(sh.x2 - wx, sh.y2 - wy) < tolMm) return { x: sh.x2, y: sh.y2, tag: 'END' };
+      } else if (sh.type === 'circle' || sh.type === 'arc') {
+        if (Math.hypot(sh.cx - wx, sh.cy - wy) < tolMm) return { x: sh.cx, y: sh.cy, tag: 'CTR' };
+      }
+    }
+
+    const lines = studio.shapes.filter(s => s.type === 'line');
+    for (let i = 0; i < lines.length; i++) {
+      for (let j = i + 1; j < lines.length; j++) {
+        const I = lineIntersect(lines[i], lines[j]);
+        if (I && Math.hypot(I.x - wx, I.y - wy) < tolMm * 0.9) {
+          return { x: I.x, y: I.y, tag: 'INT ×' };
+        }
+      }
+    }
+
+    // Arc/Circle - Line intersections (critical for finding b' / b on locus!)
+    const curves = studio.shapes.filter(s => s.type === 'arc' || s.type === 'circle');
+    for (const c of curves) {
+      for (const l of lines) {
+        const pts = circleLineIntersect(c, l);
+        for (const I of pts) {
+          if (Math.hypot(I.x - wx, I.y - wy) < tolMm * 0.95) {
+            return { x: I.x, y: I.y, tag: 'ARC-INT ×' };
+          }
+        }
+      }
+    }
+  }
+
+  // 2. Unified Mini-Drafter Straightedge Snap (True Y-up math!)
+  if (studio.snaps.ruler && studio.drafter.active) {
+    const d = studio.drafter;
+    const rad = d.angle * DEG;
+    const ux = Math.cos(rad), uy = Math.sin(rad);
+    const dx = wx - d.x, dy = wy - d.y;
+    const along = dx * ux + dy * uy;
+    const perp = -dx * uy + dy * ux;
+    if (along >= -2 && along <= d.len + 2 && Math.abs(perp) < tolMm * 1.15) {
+      const snappedAlong = studio.snaps.grid ? Math.round(along / studio.gridStep) * studio.gridStep : along;
+      return {
+        x: d.x + snappedAlong * ux,
+        y: d.y + snappedAlong * uy,
+        tag: `SCALE ${snappedAlong.toFixed(0)}mm`
+      };
+    }
+  }
+
+  // 3. XY Line Snap
+  if (Math.abs(wy) < tolMm * 0.7) {
+    sy = 0; tag = 'XY';
+  }
+
+  // 4. Grid Snap
+  if (studio.snaps.grid) {
+    sx = Math.round(sx / studio.gridStep) * studio.gridStep;
+    if (tag !== 'XY') sy = Math.round(sy / studio.gridStep) * studio.gridStep;
+  }
+
+  // 5. Ortho Snap
+  if (studio.snaps.ortho && orthoRef) {
+    if (Math.abs(sx - orthoRef.x) > Math.abs(sy - orthoRef.y)) { sy = orthoRef.y; tag = 'ORTHO-H'; }
+    else { sx = orthoRef.x; tag = 'ORTHO-V'; }
+  }
+
+  return { x: sx, y: sy, tag };
+}
+
+function circleLineIntersect(c, l) {
+  const dx = l.x2 - l.x1, dy = l.y2 - l.y1;
+  const fx = l.x1 - c.cx, fy = l.y1 - c.cy;
+  const a = dx*dx + dy*dy;
+  if (a < 1e-6) return [];
+  const b = 2 * (fx*dx + fy*dy);
+  const cc = fx*fx + fy*fy - c.r*c.r;
+  let disc = b*b - 4*a*cc;
+  if (disc < 0) return [];
+  disc = Math.sqrt(disc);
+  const res = [];
+  for (const t of [(-b - disc)/(2*a), (-b + disc)/(2*a)]) {
+    if (t >= -0.05 && t <= 1.05) res.push({ x: l.x1 + t*dx, y: l.y1 + t*dy });
+  }
+  return res;
+}
+
+// Smart Point Label Palette
+function initLabelChips() {
+  const wrap = document.getElementById('label-chips');
+  wrap.innerHTML = LABEL_LIST.map((lbl, idx) =>
+    `<button class="neo-btn sm mono ${idx===0?'active':''}" id="chip-${idx}" onclick="pickLabel(${idx})" style="padding:2px 6px;font-size:11px;">${lbl}</button>`
+  ).join('');
+}
+
+function pickLabel(idx) {
+  studio.nextLabelIdx = idx;
+  document.getElementById('custom-pt-label').value = LABEL_LIST[idx];
+  LABEL_LIST.forEach((_, i) => {
+    const el = document.getElementById('chip-' + i);
+    if (el) el.classList.toggle('active', i === idx);
+  });
+  if (studio.tool === 'point') {
+    document.getElementById('hud-hint').textContent = `Click anywhere to mark point "${LABEL_LIST[idx]}"`;
+  }
+}
+
+function getCurrentLabel() {
+  const v = document.getElementById('custom-pt-label').value.trim();
+  return v || LABEL_LIST[studio.nextLabelIdx] || 'p';
+}
+
+function advanceLabel() {
+  const curr = getCurrentLabel();
+  const idx = LABEL_LIST.indexOf(curr);
+  if (idx >= 0 && idx < LABEL_LIST.length - 1) pickLabel(idx + 1);
+}
+
+function updateInspector() {
+  const box = document.getElementById('point-inspector');
+  const pt = studio.points.find(p => p.id === studio.selectedPtId);
+  if (!pt) { box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  document.getElementById('insp-label').value = pt.label;
+  const rel = Math.abs(pt.y) < 0.05 ? 'on XY' : (pt.y > 0 ? `${pt.y.toFixed(1)}mm above XY` : `${Math.abs(pt.y).toFixed(1)}mm below XY`);
+  document.getElementById('insp-coords').textContent = `X: ${pt.x.toFixed(1)}mm | ${rel}`;
+}
+
+function renameSelectedPoint() {
+  const pt = studio.points.find(p => p.id === studio.selectedPtId);
+  if (!pt) return;
+  const newLbl = document.getElementById('insp-label').value.trim();
+  if (!newLbl) return;
+  saveHistory();
+  pt.label = newLbl;
+  drawStudio();
+  showToast(`Renamed point to "${newLbl}"`);
+}
+
+function deleteSelectedPoint() {
+  if (!studio.selectedPtId) return;
+  saveHistory();
+  studio.points = studio.points.filter(p => p.id !== studio.selectedPtId);
+  studio.selectedPtId = null;
+  updateInspector();
+  drawStudio();
+  showToast('Point deleted');
+}
+
+function lineIntersect(a, b) {
+  const denom = (a.x1 - a.x2) * (b.y1 - b.y2) - (a.y1 - a.y2) * (b.x1 - b.x2);
+  if (Math.abs(denom) < 1e-6) return null;
+  const px = ((a.x1*a.y2 - a.y1*a.x2)*(b.x1 - b.x2) - (a.x1 - a.x2)*(b.x1*b.y2 - b.y1*b.x2)) / denom;
+  const py = ((a.x1*a.y2 - a.y1*a.x2)*(b.y1 - b.y2) - (a.y1 - a.y2)*(b.x1*b.y2 - b.y1*b.x2)) / denom;
+  return { x: px, y: py };
+}
+
+/* ============================================================================
+   6 KTU-STYLE PRACTICE PROBLEMS + VERIFIER + SOLUTION OVERLAYS
+   ============================================================================ */
+const PROBLEMS = [
+  {
+    title: '1. Line Inclined to Both Planes (Standard)',
+    statement: 'A line <b>AB</b> 70 mm long has end <b>A</b> 15 mm above HP and 20 mm in front of VP. It is inclined at <b>θ = 30°</b> to HP and <b>φ = 45°</b> to VP. Draw its projections and find FV length, TV length, α, and β.',
+    hints: [
+      'Mark a\' 15 mm above XY and a 20 mm below XY on the same vertical projector.',
+      'From a\', draw True Length a\'b1\' = 70 mm at 30° above horizontal. Draw horizontal Locus of b\' through b1\'.',
+      'From a, draw True Length ab2 = 70 mm at 45° below horizontal. Draw horizontal Locus of b through b2.',
+      'Project b1\' vertically down to horizontal through a (giving b1), then swing arc centered at a to cut Locus of b at b.',
+      'Project b vertically up to Locus of b\' to get b\'. Join a\'b\' (FV) and ab (TV).'
+    ],
+    answers: [
+      { key: 'fvl', label: 'FV Length (mm)', val: 49.5, tol: 1.5 },
+      { key: 'tvl', label: 'TV Length (mm)', val: 60.6, tol: 1.5 },
+      { key: 'alpha', label: 'Apparent α (°)', val: 45.0, tol: 1.5 },
+      { key: 'beta', label: 'Apparent β (°)', val: 54.7, tol: 1.5 }
+    ],
+    getGeometry: (ox = -40) => {
+      const TL = 70, th = 30*DEG, ph = 45*DEG, h = 15, d = 20;
+      const dz = TL*Math.sin(th), dy = TL*Math.sin(ph);
+      const dx = Math.sqrt(TL*TL - dz*dz - dy*dy);
+      const b1x = ox + TL*Math.cos(th), b2x = ox + TL*Math.cos(ph);
+      return {
+        anchorLabel: "a'",
+        points: [
+          { label: "a'", x: ox, y: h },
+          { label: "a",  x: ox, y: -d },
+          { label: "b1'", x: b1x, y: h + dz },
+          { label: "b2", x: b2x, y: -(d + dy) },
+          { label: "b'", x: ox + dx, y: h + dz },
+          { label: "b",  x: ox + dx, y: -(d + dy) }
+        ],
+        shapes: [
+          { type: 'line', x1: ox, y1: h, x2: ox, y2: -d, style: 'construction' },
+          { type: 'line', x1: ox + dx, y1: h+dz, x2: ox + dx, y2: -(d+dy), style: 'construction' },
+          { type: 'line', x1: ox-10, y1: h+dz, x2: b1x+15, y2: h+dz, style: 'locus' },
+          { type: 'line', x1: ox-10, y1: -(d+dy), x2: b1x+15, y2: -(d+dy), style: 'locus' },
+          { type: 'line', x1: ox, y1: h, x2: b1x, y2: h+dz, style: 'cutting' },
+          { type: 'line', x1: ox, y1: -d, x2: b2x, y2: -(d+dy), style: 'cutting' },
+          { type: 'line', x1: ox, y1: h, x2: ox+dx, y2: h+dz, style: 'visible' },
+          { type: 'line', x1: ox, y1: -d, x2: ox+dx, y2: -(d+dy), style: 'visible' }
+        ]
+      };
+    }
+  },
+  {
+    title: '2. Line from Endpoint Distances & Traces',
+    statement: 'A line <b>PQ</b> 65 mm long has <b>P</b> 20 mm above HP and 15 mm in front of VP. End <b>Q</b> is 55 mm above HP and 50 mm in front of VP. Draw projections, find θ and φ, and locate HT & VT.',
+    hints: [
+      'Mark p\' 20 mm above XY and p 15 mm below XY. Draw Locus of q\' at 55 mm above XY and Locus of q at 50 mm below XY.',
+      'With center p\' and radius TL = 65 mm, cut Locus of q\' at q1\'. Measure θ.',
+      'With center p and radius TL = 65 mm, cut Locus of q at q2. Measure φ.',
+      'Project q1\' down to horizontal through p and rotate to Locus of q to get q; project up to get q\'.',
+      'Extend p\'q\' to XY (gives h) and project vertically to extended pq for HT. Extend pq to XY (gives v) and project to extended p\'q\' for VT.'
+    ],
+    answers: [
+      { key: 'theta', label: 'True θ (°)', val: 32.6, tol: 1.5 },
+      { key: 'phi', label: 'True φ (°)', val: 32.6, tol: 1.5 }
+    ],
+    getGeometry: (ox = -35) => {
+      const TL = 65, h1 = 20, d1 = 15, h2 = 55, d2 = 50;
+      const dz = h2 - h1, dy = d2 - d1;
+      const dx = Math.sqrt(TL*TL - dz*dz - dy*dy);
+      const q1x = ox + Math.sqrt(TL*TL - dz*dz);
+      const tHT = -h1 / dz, htX = ox + tHT * dx, htY = -(d1 + tHT * dy);
+      const tVT = -d1 / dy, vtX = ox + tVT * dx, vtY = h1 + tVT * dz;
+      return {
+        anchorLabel: "p'",
+        points: [
+          { label: "p'", x: ox, y: h1 },
+          { label: "p",  x: ox, y: -d1 },
+          { label: "q'", x: ox + dx, y: h2 },
+          { label: "q",  x: ox + dx, y: -d2 },
+          { label: "HT", x: htX, y: htY },
+          { label: "VT", x: vtX, y: vtY }
+        ],
+        shapes: [
+          { type: 'line', x1: ox-10, y1: h2, x2: q1x+10, y2: h2, style: 'locus' },
+          { type: 'line', x1: ox-10, y1: -d2, x2: q1x+10, y2: -d2, style: 'locus' },
+          { type: 'line', x1: ox, y1: h1, x2: q1x, y2: h2, style: 'cutting' },
+          { type: 'line', x1: ox, y1: -d1, x2: q1x, y2: -d2, style: 'cutting' },
+          { type: 'line', x1: ox, y1: h1, x2: ox+dx, y2: h2, style: 'visible' },
+          { type: 'line', x1: ox, y1: -d1, x2: ox+dx, y2: -d2, style: 'visible' },
+          { type: 'line', x1: vtX, y1: vtY, x2: ox, y2: h1, style: 'construction' },
+          { type: 'line', x1: htX, y1: htY, x2: ox, y2: -d1, style: 'construction' }
+        ]
+      };
+    }
+  },
+  {
+    title: '3. Line from FV & TV Lengths',
+    statement: 'Line <b>AB</b> has FV = 55 mm and TV = 48 mm. End <b>A</b> is 15 mm above HP and 20 mm in front of VP. Distance between end projectors (DEP) = 40 mm. Find True Length (TL), θ, and φ.',
+    hints: [
+      'Draw two vertical projectors 40 mm apart. Mark a\' 15 mm above XY and a 20 mm below XY on the first projector.',
+      'With center a\' and radius FV = 55 mm, cut the second projector above a\' at b\'.',
+      'With center a and radius TV = 48 mm, cut the second projector below a at b.',
+      'Rotate ab horizontal to ab1, project up to Locus of b\' to get b1\'. Join a\'b1\' to measure TL and θ.'
+    ],
+    answers: [
+      { key: 'tl', label: 'True Length (mm)', val: 61.1, tol: 1.5 },
+      { key: 'theta', label: 'True θ (°)', val: 38.2, tol: 1.5 },
+      { key: 'phi', label: 'True φ (°)', val: 25.9, tol: 1.5 }
+    ],
+    getGeometry: (ox = -35) => {
+      const FVL = 55, TVL = 48, dx = 40, h = 15, d = 20;
+      const dz = Math.sqrt(FVL*FVL - dx*dx);
+      const dy = Math.sqrt(TVL*TVL - dx*dx);
+      return {
+        anchorLabel: "a'",
+        points: [
+          { label: "a'", x: ox, y: h },
+          { label: "a",  x: ox, y: -d },
+          { label: "b'", x: ox + dx, y: h + dz },
+          { label: "b",  x: ox + dx, y: -(d + dy) },
+          { label: "b1'", x: ox + TVL, y: h + dz }
+        ],
+        shapes: [
+          { type: 'line', x1: ox, y1: h, x2: ox, y2: -d, style: 'construction' },
+          { type: 'line', x1: ox+dx, y1: h+dz, x2: ox+dx, y2: -(d+dy), style: 'construction' },
+          { type: 'line', x1: ox, y1: h, x2: ox+dx, y2: h+dz, style: 'visible' },
+          { type: 'line', x1: ox, y1: -d, x2: ox+dx, y2: -(d+dy), style: 'visible' },
+          { type: 'line', x1: ox, y1: h, x2: ox+TVL, y2: h+dz, style: 'cutting' }
+        ]
+      };
+    }
+  },
+  {
+    title: '4. Section of Square Prism',
+    statement: 'A square prism of <b>30 mm</b> base side and <b>60 mm</b> axis rests on HP with base edges equally inclined at 45° to VP. It is cut by a plane perpendicular to VP, inclined at <b>45° to HP</b>, passing through the midpoint of the axis.',
+    hints: [
+      'In Top View (below XY), draw a square of 30 mm side with diagonals parallel & perpendicular to XY (radius = 21.2 mm).',
+      'Project the 4 corners vertically up to XY and draw the Front View rectangle of height 60 mm.',
+      'Mark the axis midpoint 30 mm above XY. Draw the 45° cutting plane line (VT) through it.',
+      'Project the cut points from FV down to the corresponding edges in TV to see the sectional area.'
+    ],
+    answers: [
+      { key: 'diag', label: 'Base Diagonal (mm)', val: 42.4, tol: 1.5 },
+      { key: 'cutlen', label: 'True Sec Length (mm)', val: 60.0, tol: 2.0 }
+    ],
+    getGeometry: (ox = 0) => {
+      const r = 30 / Math.SQRT2, cy = -35, h = 60;
+      return {
+        anchorLabel: "o'",
+        points: [
+          { label: "o'", x: ox, y: h/2 },
+          { label: "o",  x: ox, y: cy }
+        ],
+        shapes: [
+          { type: 'line', x1: ox-r, y1: cy, x2: ox, y2: cy+r, style: 'visible' },
+          { type: 'line', x1: ox, y1: cy+r, x2: ox+r, y2: cy, style: 'visible' },
+          { type: 'line', x1: ox+r, y1: cy, x2: ox, y2: cy-r, style: 'visible' },
+          { type: 'line', x1: ox, y1: cy-r, x2: ox-r, y2: cy, style: 'visible' },
+          { type: 'line', x1: ox-r, y1: 0, x2: ox+r, y2: 0, style: 'visible' },
+          { type: 'line', x1: ox-r, y1: h, x2: ox+r, y2: h, style: 'construction' },
+          { type: 'line', x1: ox-r, y1: 0, x2: ox-r, y2: h, style: 'visible' },
+          { type: 'line', x1: ox+r, y1: 0, x2: ox+r, y2: h, style: 'visible' },
+          { type: 'line', x1: ox, y1: 0, x2: ox, y2: h, style: 'locus' },
+          { type: 'line', x1: ox-32, y1: h/2-32, x2: ox+32, y2: h/2+32, style: 'cutting' }
+        ]
+      };
+    }
+  },
+  {
+    title: '5. Section of Cone',
+    statement: 'A cone of <b>50 mm</b> base diameter and <b>65 mm</b> axis rests on HP. It is cut by a section plane perpendicular to VP, inclined at <b>45° to HP</b>, passing through the axis <b>30 mm</b> above HP.',
+    hints: [
+      'Draw a circle of Ø50 mm (radius 25 mm) in Top View centered below XY.',
+      'Project the extreme generators up to XY and draw the Front View triangle of height 65 mm.',
+      'Mark a point on the axis 30 mm above XY and draw the 45° cutting plane trace (VT).',
+      'Divide the circle into 8 or 12 generators, project cut points from FV to TV to plot the elliptical section.'
+    ],
+    answers: [
+      { key: 'gen', label: 'Slant Generator (mm)', val: 69.6, tol: 1.5 },
+      { key: 'apex', label: 'Apex Angle (°)', val: 42.1, tol: 1.5 }
+    ],
+    getGeometry: (ox = 0) => {
+      const r = 25, cy = -35, h = 65;
+      return {
+        anchorLabel: "o'",
+        points: [
+          { label: "o'", x: ox, y: 30 },
+          { label: "o",  x: ox, y: cy }
+        ],
+        shapes: [
+          { type: 'circle', cx: ox, cy, r, style: 'visible' },
+          { type: 'line', x1: ox-r, y1: 0, x2: ox+r, y2: 0, style: 'visible' },
+          { type: 'line', x1: ox-r, y1: 0, x2: ox, y2: h, style: 'visible' },
+          { type: 'line', x1: ox+r, y1: 0, x2: ox, y2: h, style: 'visible' },
+          { type: 'line', x1: ox, y1: 0, x2: ox, y2: h, style: 'locus' },
+          { type: 'line', x1: ox-32, y1: 30-32, x2: ox+32, y2: 30+32, style: 'cutting' }
+        ]
+      };
+    }
+  },
+  {
+    title: '6. Free Practice Sheet',
+    statement: 'Clean calibrated First-Angle projection sheet. Use the floating Scale, Protractor, Point Marker, and Compass to practice any custom engineering graphics problem.',
+    hints: ['Use the floating Scale (📐) to snap lines at exact angles.', 'Drag the Protractor (◔) center onto any marked point to measure angles.'],
+    answers: [],
+    getGeometry: () => ({ anchorLabel: null, points: [], shapes: [] })
+  }
+];
+
+function initProblems() {
+  const sel = document.getElementById('sel-problem');
+  sel.innerHTML = PROBLEMS.map((p, i) => `<option value="${i}">${p.title}</option>`).join('');
+  selectProblem(0);
+}
+
+function selectProblem(idx) {
+  studio.problemIdx = idx;
+  studio.hintsRevealed = 0;
+  studio.showSolution = false;
+  document.getElementById('btn-sol-overlay').classList.remove('active');
+  document.getElementById('btn-sol-overlay').textContent = '👁 Solution: OFF';
+  document.getElementById('pt-verify-result').classList.add('hidden');
+  document.getElementById('answer-feedback').classList.add('hidden');
+
+  const p = PROBLEMS[idx];
+  document.getElementById('prob-statement').innerHTML = p.statement;
+  document.getElementById('hints-container').innerHTML = '<div style="font-size:11px;color:var(--text-dim);">Click "+ Next Hint" to reveal step-by-step guidance.</div>';
+
+  const box = document.getElementById('answer-checker-box');
+  if (p.answers.length === 0) {
+    box.classList.add('hidden');
+  } else {
+    box.classList.remove('hidden');
+    document.getElementById('answer-inputs').innerHTML = p.answers.map(a => `
+      <div>
+        <label style="font-size:10px;color:var(--text-muted);display:block;margin-bottom:2px;">${a.label}</label>
+        <input type="number" step="0.1" id="ans-${a.key}" class="neo-input" style="width:100%;" placeholder="0.0">
+      </div>
+    `).join('');
+  }
+  drawStudio();
+}
+
+function revealNextHint() {
+  const p = PROBLEMS[studio.problemIdx];
+  if (studio.hintsRevealed >= p.hints.length) { showToast('All hints revealed'); return; }
+  studio.hintsRevealed++;
+  const cont = document.getElementById('hints-container');
+  cont.innerHTML = p.hints.slice(0, studio.hintsRevealed).map((h, i) =>
+    `<div class="hint-item"><strong>Step ${i+1}:</strong> ${h}</div>`
+  ).join('');
+}
+
+function toggleSolutionOverlay() {
+  studio.showSolution = !studio.showSolution;
+  const btn = document.getElementById('btn-sol-overlay');
+  btn.classList.toggle('active', studio.showSolution);
+  btn.textContent = studio.showSolution ? '👁 Solution: ON' : '👁 Solution: OFF';
+  drawStudio();
+}
+
+function getAlignedProblemGeom() {
+  const p = PROBLEMS[studio.problemIdx];
+  const base = p.getGeometry();
+  if (!base.anchorLabel) return base;
+  // If user placed the anchor point (e.g. a' or p'), align solution X to their anchor X!
+  const userAnchor = studio.points.find(pt => pt.label.toLowerCase() === base.anchorLabel.toLowerCase());
+  return userAnchor ? p.getGeometry(userAnchor.x) : base;
+}
+
+function verifyMarkedPoints() {
+  const geom = getAlignedProblemGeom();
+  const resEl = document.getElementById('pt-verify-result');
+  if (!geom.points.length) {
+    showToast('No verification points for Free Practice Sheet');
+    return;
+  }
+  resEl.classList.remove('hidden');
+  const lines = geom.points.map(tp => {
+    const up = studio.points.find(p => p.label.toLowerCase() === tp.label.toLowerCase());
+    if (!up) return `<div style="color:var(--text-dim);">○ ${tp.label}: Not marked yet</div>`;
+    const err = Math.hypot(up.x - tp.x, up.y - tp.y);
+    const ok = err <= 2.0;
+    return `<div style="color:${ok ? 'var(--accent-emerald)' : 'var(--accent-rose)'};">${ok ? '✓' : '✗'} ${tp.label}: ${ok ? 'Accurate' : `Off by ${err.toFixed(1)}mm`}</div>`;
+  });
+  resEl.innerHTML = lines.join('');
+}
+
+function checkProblemAnswers() {
+  const p = PROBLEMS[studio.problemIdx];
+  const fb = document.getElementById('answer-feedback');
+  fb.classList.remove('hidden');
+  let allOk = true;
+  fb.innerHTML = p.answers.map(a => {
+    const v = parseFloat(document.getElementById('ans-' + a.key).value);
+    const ok = !isNaN(v) && Math.abs(v - a.val) <= a.tol;
+    if (!ok) allOk = false;
+    return `<div style="color:${ok ? 'var(--accent-emerald)' : 'var(--accent-rose)'};">${ok ? '✓' : '✗'} ${a.label}: ${ok ? 'Correct!' : 'Try again'}</div>`;
+  }).join('');
+  if (allOk) showToast('Excellent! All measured answers are within tolerance.');
+}
+
+/* ============================================================================
+   DRAFTING STUDIO RENDERER (RULERS, GRID, SHAPES, POINTS, INSTRUMENTS)
+   ============================================================================ */
+function drawStudio() {
+  const canvas = document.getElementById('canvas-studio');
+  if (!canvas) return;
+  const { ctx, w, h } = setupHiDPI(canvas);
+  ctx.clearRect(0, 0, w, h);
+
+  // Clip drafting region (excluding top/left edge rulers)
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(RULER_LEFT, RULER_TOP, w - RULER_LEFT, h - RULER_TOP);
+  ctx.clip();
+
+  // 1. Dynamic mm/cm Grid
+  const topLeft = s2w(RULER_LEFT, RULER_TOP, w, h);
+  const botRight = s2w(w, h, w, h);
+  const step = studio.gridStep;
+  const startX = Math.floor(topLeft.x / step) * step;
+  const endX = Math.ceil(botRight.x / step) * step;
+  const startY = Math.floor(botRight.y / step) * step;
+  const endY = Math.ceil(topLeft.y / step) * step;
+
+  for (let x = startX; x <= endX; x += step) {
+    const sx = w2s(x, 0, w, h).x;
+    const isCm = Math.abs(x % 10) < 0.01;
+    ctx.strokeStyle = isCm ? 'rgba(56,189,248,0.11)' : 'rgba(56,189,248,0.04)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(sx, RULER_TOP); ctx.lineTo(sx, h); ctx.stroke();
+  }
+  for (let y = startY; y <= endY; y += step) {
+    const sy = w2s(0, y, w, h).y;
+    const isCm = Math.abs(y % 10) < 0.01;
+    ctx.strokeStyle = isCm ? 'rgba(56,189,248,0.11)' : 'rgba(56,189,248,0.04)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(RULER_LEFT, sy); ctx.lineTo(w, sy); ctx.stroke();
+  }
+
+  // 2. XY Reference Line (y = 0)
+  const xyY = w2s(0, 0, w, h).y;
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(RULER_LEFT, xyY); ctx.lineTo(w, xyY); ctx.stroke();
+  ctx.font = 'bold 11px ui-monospace, monospace';
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillText('X', RULER_LEFT + 6, xyY - 5);
+  ctx.fillText('Y', w - 16, xyY - 5);
+  ctx.fillStyle = 'rgba(148,163,184,0.5)';
+  ctx.fillText('VP (Above XY)', RULER_LEFT + 22, xyY - 6);
+  ctx.fillText('HP (Below XY)', RULER_LEFT + 22, xyY + 13);
+
+  // 3. Solution Overlay (if toggled ON)
+  if (studio.showSolution) {
+    const geom = getAlignedProblemGeom();
+    geom.shapes.forEach(sh => renderWorldShape(ctx, sh, w, h, true));
+    geom.points.forEach(pt => {
+      const s = w2s(pt.x, pt.y, w, h);
+      ctx.fillStyle = 'rgba(52, 211, 153, 0.75)';
+      ctx.beginPath(); ctx.arc(s.x, s.y, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.font = 'bold 11px ui-monospace, monospace';
+      ctx.fillText(pt.label, s.x + 6, s.y - 5);
+    });
+  }
+
+  // 4. User Shapes
+  studio.shapes.forEach(sh => renderWorldShape(ctx, sh, w, h, false));
+
+  // 5. Active Rubber-band Preview + Live Floating Polar HUD
+  if (studio.tool === 'arc' && studio.arcStep >= 1 && studio.arcCenter) {
+    const c = studio.arcCenter;
+    const sC = w2s(c.x, c.y, w, h);
+    const b = studio.snappedWorld;
+    const sB = w2s(b.x, b.y, w, h);
+
+    // Draw Compass Needle at Center
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(sC.x, sC.y, 5, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(sC.x - 8, sC.y); ctx.lineTo(sC.x + 8, sC.y);
+    ctx.moveTo(sC.x, sC.y - 8); ctx.lineTo(sC.x, sC.y + 8);
+    ctx.stroke();
+
+    if (studio.arcStep === 1) {
+      const r = Math.hypot(b.x - c.x, b.y - c.y);
+      const ang = Math.atan2(b.y - c.y, b.x - c.x) * RAD;
+      // Faint reference circle + radius arm
+      ctx.strokeStyle = 'rgba(56,189,248,0.38)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(sC.x, sC.y, r * studio.zoom, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.beginPath(); ctx.moveTo(sC.x, sC.y); ctx.lineTo(sB.x, sB.y); ctx.stroke();
+      ctx.setLineDash([]);
+      drawFloatingPolarTag(ctx, sB.x, sB.y, `R: ${r.toFixed(1)}mm | Start ∠: ${ang > 0 ? '+' : ''}${ang.toFixed(1)}°`);
+    } else if (studio.arcStep === 2) {
+      const rPx = studio.arcRadius * studio.zoom;
+      const a1 = studio.arcStartAng;
+      const a2 = Math.atan2(b.y - c.y, b.x - c.x);
+      const ccw = getArcSweepCCW(a1, a2);
+      let sweepDeg = normAngleRad(a2 - a1) * RAD;
+      if (studio.arcFlip) sweepDeg = sweepDeg >= 0 ? sweepDeg - 360 : sweepDeg + 360;
+
+      // Faint full compass guide circle
+      ctx.strokeStyle = 'rgba(56,189,248,0.22)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(sC.x, sC.y, rPx, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Live swept arc preview
+      renderWorldShape(ctx, { type: 'arc', cx: c.x, cy: c.y, r: studio.arcRadius, a1, a2, ccw, style: studio.style }, w, h, false);
+
+      // Start & End markers on the circle
+      const pStart = w2s(c.x + studio.arcRadius * Math.cos(a1), c.y + studio.arcRadius * Math.sin(a1), w, h);
+      const pEnd = w2s(c.x + studio.arcRadius * Math.cos(a2), c.y + studio.arcRadius * Math.sin(a2), w, h);
+      ctx.fillStyle = '#34d399';
+      ctx.beginPath(); ctx.arc(pStart.x, pStart.y, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(pEnd.x, pEnd.y, 4, 0, Math.PI * 2); ctx.fill();
+
+      drawFloatingPolarTag(ctx, pEnd.x, pEnd.y, `R: ${studio.arcRadius.toFixed(1)}mm | Sweep: ${sweepDeg > 0 ? '+' : ''}${sweepDeg.toFixed(1)}° (${ccw ? 'CCW' : 'CW'})`);
+    }
+  } else if (studio.isDown && studio.startWorld) {
+    const a = studio.startWorld, b = studio.snappedWorld;
+    const sA = w2s(a.x, a.y, w, h), sB = w2s(b.x, b.y, w, h);
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    const ang = Math.atan2(b.y - a.y, b.x - a.x) * RAD;
+
+    if (studio.tool === 'line') {
+      if (studio.snapTag.includes('POLAR') || studio.snapTag.includes('LOCK')) {
+        ctx.strokeStyle = 'rgba(52,211,153,0.35)'; ctx.setLineDash([4,4]); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sB.x + (sB.x-sA.x)*0.5, sB.y + (sB.y-sA.y)*0.5); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      renderWorldShape(ctx, { type: 'line', x1: a.x, y1: a.y, x2: b.x, y2: b.y, style: studio.style }, w, h, false);
+      drawFloatingPolarTag(ctx, sB.x, sB.y, `L: ${len.toFixed(1)}mm | ∠: ${ang > 0 ? '+' : ''}${ang.toFixed(1)}°`);
+    } else if (studio.tool === 'circle') {
+      renderWorldShape(ctx, { type: 'circle', cx: a.x, cy: a.y, r: len, style: studio.style }, w, h, false);
+      drawFloatingPolarTag(ctx, sB.x, sB.y, `R: ${len.toFixed(1)}mm`);
+    } else if (studio.tool === 'measure') {
+      ctx.strokeStyle = '#fbbf24'; ctx.setLineDash([4,4]); ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sB.x, sB.y); ctx.stroke();
+      ctx.setLineDash([]);
+      drawFloatingPolarTag(ctx, (sA.x+sB.x)/2, (sA.y+sB.y)/2, `${len.toFixed(1)} mm | ${ang > 0 ? '+' : ''}${ang.toFixed(1)}°`);
+    }
+  }
+
+  // 5b. Instant Measure Highlights (tapped line(s) & included angle arc)
+  if (studio.measureSel.length > 0) {
+    studio.measureSel.forEach(idx => {
+      const sh = studio.shapes[idx];
+      if (!sh || sh.type !== 'line') return;
+      const p1 = w2s(sh.x1, sh.y1, w, h), p2 = w2s(sh.x2, sh.y2, w, h);
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+    });
+    if (studio.measureSel.length === 2) {
+      const l1 = studio.shapes[studio.measureSel[0]], l2 = studio.shapes[studio.measureSel[1]];
+      if (l1 && l2) {
+        const I = lineIntersect(l1, l2);
+        if (I) {
+          const sI = w2s(I.x, I.y, w, h);
+          ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(sI.x, sI.y, 18, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+    }
+  }
+
+  // 6. Marked Points
+  studio.points.forEach(pt => {
+    const s = w2s(pt.x, pt.y, w, h);
+    const isSel = pt.id === studio.selectedPtId;
+    ctx.strokeStyle = isSel ? '#fbbf24' : '#38bdf8';
+    ctx.lineWidth = isSel ? 2 : 1.3;
+    ctx.beginPath();
+    ctx.moveTo(s.x - 6, s.y); ctx.lineTo(s.x + 6, s.y);
+    ctx.moveTo(s.x, s.y - 6); ctx.lineTo(s.x, s.y + 6);
+    ctx.stroke();
+
+    ctx.fillStyle = isSel ? '#fbbf24' : '#f8fafc';
+    ctx.beginPath(); ctx.arc(s.x, s.y, isSel ? 4.2 : 3.2, 0, Math.PI * 2); ctx.fill();
+
+    ctx.font = 'bold 12px ui-monospace, monospace';
+    ctx.fillStyle = isSel ? '#fbbf24' : '#38bdf8';
+    ctx.fillText(pt.label, s.x + 7, s.y - 6);
+  });
+
+  // 7. Unified Mini-Drafter (Ruler + Built-in Protractor Dial)
+  if (studio.drafter.active) drawMiniDrafter(ctx, w, h);
+
+  // 8. Snap Indicator (crisp × for intersections, circle for points/grid)
+  const sn = w2s(studio.snappedWorld.x, studio.snappedWorld.y, w, h);
+  if (studio.snapTag.includes('×')) {
+    ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(sn.x - 6, sn.y - 6); ctx.lineTo(sn.x + 6, sn.y + 6);
+    ctx.moveTo(sn.x + 6, sn.y - 6); ctx.lineTo(sn.x - 6, sn.y + 6);
+    ctx.stroke();
+  } else {
+    ctx.strokeStyle = studio.snapTag ? '#fbbf24' : 'rgba(56,189,248,0.5)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(sn.x, sn.y, 5, 0, Math.PI * 2); ctx.stroke();
+  }
+  if (studio.snapTag) {
+    ctx.font = 'bold 10px ui-monospace, monospace';
+    ctx.fillStyle = studio.snapTag.includes('×') ? '#f472b6' : '#fbbf24';
+    ctx.fillText(studio.snapTag, sn.x + 8, sn.y + 12);
+  }
+
+  ctx.restore();
+
+  // 9. Calibrated Edge Rulers (Top & Left)
+  drawEdgeRulers(ctx, w, h);
+}
+
+function drawFloatingPolarTag(ctx, sx, sy, text) {
+  ctx.save();
+  ctx.font = 'bold 11px ui-monospace, monospace';
+  const tw = ctx.measureText(text).width + 12;
+  const x = sx + 12, y = sy - 26;
+  ctx.fillStyle = 'rgba(11, 16, 22, 0.92)';
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(x, y, tw, 20, 5); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillText(text, x + 6, y + 14);
+  ctx.restore();
+}
+
+function drawMiniDrafter(ctx, w, h) {
+  const d = studio.drafter;
+  const o = w2s(d.x, d.y, w, h);
+  const lenPx = d.len * studio.zoom;
+  const hPx = d.h * studio.zoom;
+  const dialR = Math.max(36, Math.min(62, 16 * studio.zoom));
+
+  // 1. Horizontal-Aligned Protractor Dial (NEVER drifts from XY!)
+  ctx.save();
+  ctx.translate(o.x, o.y);
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+  ctx.strokeStyle = 'rgba(52, 211, 153, 0.5)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.arc(0, 0, dialR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  // Horizontal 0°–180° & Vertical ±90° reference crosshairs on dial
+  ctx.strokeStyle = 'rgba(52, 211, 153, 0.35)';
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(-dialR - 6, 0); ctx.lineTo(dialR + 6, 0);
+  ctx.moveTo(0, -dialR - 6); ctx.lineTo(0, dialR + 6);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Degree ticks around full 360° in true Y-up engineering convention
+  ctx.font = '8px ui-monospace, monospace';
+  for (let deg = -180; deg < 180; deg += 15) {
+    const rad = -deg * DEG; // canvas Y-down
+    const isMajor = deg % 45 === 0 || deg % 30 === 0;
+    const rIn = dialR - (isMajor ? 8 : 4);
+    ctx.strokeStyle = isMajor ? 'rgba(52,211,153,0.85)' : 'rgba(148,163,184,0.4)';
+    ctx.lineWidth = isMajor ? 1.1 : 0.7;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(rad)*rIn, Math.sin(rad)*rIn);
+    ctx.lineTo(Math.cos(rad)*dialR, Math.sin(rad)*dialR);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#6ee7b7';
+  ctx.fillText('0°', dialR + 4, 3);
+  ctx.fillText('+90°', -10, -dialR - 4);
+  ctx.fillText('-90°', -10, dialR + 10);
+
+  // Glowing angle arc from 0° to current drafter.angle
+  const armRad = -d.angle * DEG;
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, 0, dialR * 0.65, 0, armRad, d.angle > 0);
+  ctx.stroke();
+  ctx.restore();
+
+  // 2. Ruler Arm extending from 0mm pivot along true Y-up angle
+  ctx.save();
+  ctx.translate(o.x, o.y);
+  ctx.rotate(-d.angle * DEG);
+
+  // Translucent machined acrylic body (top edge y = 0 is the exact 0mm straightedge!)
+  ctx.fillStyle = 'rgba(30, 41, 59, 0.74)';
+  ctx.strokeStyle = 'rgba(251, 191, 36, 0.8)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(0, 0, lenPx, hPx, 4);
+  ctx.fill();
+  ctx.stroke();
+
+  // Crisp mm & cm ticks along top straightedge
+  ctx.font = '9px ui-monospace, monospace';
+  for (let mm = 0; mm <= d.len; mm++) {
+    const x = mm * studio.zoom;
+    const is10 = mm % 10 === 0, is5 = mm % 5 === 0;
+    const th = is10 ? 11 : (is5 ? 7 : 4);
+    ctx.strokeStyle = is10 ? '#fbbf24' : 'rgba(241, 245, 249, 0.55)';
+    ctx.lineWidth = is10 ? 1.2 : 0.8;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, th); ctx.stroke();
+    if (is10 && mm > 0 && mm < d.len - 5) {
+      ctx.fillStyle = '#fde68a';
+      ctx.fillText(String(mm), x - 5, 21);
+    }
+  }
+
+  // Live Angle Badge on arm
+  const angTxt = `${d.angle > 0 ? '+' : ''}${d.angle.toFixed(1)}°`;
+  ctx.fillStyle = 'rgba(11,16,22,0.88)';
+  ctx.fillRect(lenPx * 0.42, hPx * 0.46, 54, 16);
+  ctx.fillStyle = '#fbbf24';
+  ctx.font = 'bold 10px ui-monospace, monospace';
+  ctx.fillText(angTxt, lenPx * 0.42 + 6, hPx * 0.46 + 12);
+
+  // Outer Rotation Handle
+  ctx.fillStyle = '#fbbf24';
+  ctx.beginPath(); ctx.arc(lenPx - 10, hPx * 0.5, 8, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#0e1319';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.fillText('↻', lenPx - 14.5, hPx * 0.5 + 4);
+
+  // Pivot Ring at exact (0, 0)
+  ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  ctx.restore();
+}
+
+/* ============================================================================
+   DRAFTING STUDIO POINTER & TOUCH INTERACTION
+   ============================================================================ */
+function hitTestDrafter(wx, wy) {
+  if (!studio.drafter.active) return null;
+  const d = studio.drafter;
+  // 1. Pivot ring at (d.x, d.y)
+  if (Math.hypot(wx - d.x, wy - d.y) < 11 / studio.zoom) return 'pivot';
+  const rad = d.angle * DEG;
+  const dx = wx - d.x, dy = wy - d.y;
+  const lx = dx * Math.cos(rad) + dy * Math.sin(rad);
+  const ly = -(-dx * Math.sin(rad) + dy * Math.cos(rad)); // downward into ruler body
+  // 2. Outer Rotation Handle
+  if (Math.hypot(lx - (d.len - 10 / studio.zoom), ly - d.h * 0.5) < 13 / studio.zoom) return 'rotate';
+  // 3. Ruler Body (leave top 2.5mm free for straightedge snapping!)
+  if (lx >= 4 && lx <= d.len && ly >= 2.5 && ly <= d.h) return 'move';
+  return null;
+}
+
+function findLineNear(wx, wy) {
+  const tol = 8 / studio.zoom;
+  for (let i = studio.shapes.length - 1; i >= 0; i--) {
+    const sh = studio.shapes[i];
+    if (sh.type !== 'line') continue;
+    const dx = sh.x2 - sh.x1, dy = sh.y2 - sh.y1;
+    const l2 = dx*dx + dy*dy;
+    if (l2 < 1e-6) continue;
+    const t = Math.max(0, Math.min(1, ((wx - sh.x1)*dx + (wy - sh.y1)*dy) / l2));
+    const px = sh.x1 + t*dx, py = sh.y1 + t*dy;
+    if (Math.hypot(wx - px, wy - py) < tol) return i;
+  }
+  return -1;
+}
+
+function renderWorldShape(ctx, sh, w, h, isOverlay) {
+  const st = LINE_STYLES[sh.style] || LINE_STYLES.visible;
+  ctx.strokeStyle = isOverlay ? (sh.style === 'cutting' ? 'rgba(251,191,36,0.55)' : 'rgba(52,211,153,0.55)') : st.color;
+  ctx.lineWidth = isOverlay ? 1.8 : st.width;
+  ctx.setLineDash(isOverlay ? [5, 4] : st.dash);
+  ctx.beginPath();
+  if (sh.type === 'line') {
+    const p1 = w2s(sh.x1, sh.y1, w, h), p2 = w2s(sh.x2, sh.y2, w, h);
+    ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+  } else if (sh.type === 'circle') {
+    const c = w2s(sh.cx, sh.cy, w, h);
+    ctx.arc(c.x, c.y, sh.r * studio.zoom, 0, Math.PI * 2);
+  } else if (sh.type === 'arc') {
+    const c = w2s(sh.cx, sh.cy, w, h);
+    // World Y is inverted relative to Canvas Y: world CCW -> canvas anticlockwise (true), world CW -> false
+    const anticlockwise = sh.ccw !== undefined ? sh.ccw : true;
+    ctx.arc(c.x, c.y, sh.r * studio.zoom, -sh.a1, -sh.a2, anticlockwise);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function drawEdgeRulers(ctx, w, h) {
+  // Backgrounds
+  ctx.fillStyle = '#151b23';
+  ctx.fillRect(0, 0, w, RULER_TOP);
+  ctx.fillRect(0, 0, RULER_LEFT, h);
+  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(RULER_LEFT, RULER_TOP); ctx.lineTo(w, RULER_TOP);
+  ctx.moveTo(RULER_LEFT, RULER_TOP); ctx.lineTo(RULER_LEFT, h);
+  ctx.stroke();
+
+  const topLeft = s2w(RULER_LEFT, RULER_TOP, w, h);
+  const botRight = s2w(w, h, w, h);
+  const mmStep = studio.zoom > 2.8 ? 1 : (studio.zoom > 1.6 ? 2 : 5);
+
+  ctx.font = '9px ui-monospace, monospace';
+  ctx.fillStyle = '#94a3b8';
+
+  // Top Ruler (X mm)
+  const sx0 = Math.floor(topLeft.x / mmStep) * mmStep;
+  for (let x = sx0; x <= botRight.x; x += mmStep) {
+    const px = w2s(x, 0, w, h).x;
+    if (px < RULER_LEFT) continue;
+    const is10 = Math.abs(x % 10) < 0.01, is5 = Math.abs(x % 5) < 0.01;
+    const tickH = is10 ? 11 : (is5 ? 7 : 4);
+    ctx.strokeStyle = is10 ? '#94a3b8' : '#475569';
+    ctx.beginPath(); ctx.moveTo(px, RULER_TOP); ctx.lineTo(px, RULER_TOP - tickH); ctx.stroke();
+    if (is10) ctx.fillText(String(Math.round(x)), px + 2, 11);
+  }
+
+  // Left Ruler (Y mm relative to XY)
+  const sy0 = Math.floor(botRight.y / mmStep) * mmStep;
+  for (let y = sy0; y <= topLeft.y; y += mmStep) {
+    const py = w2s(0, y, w, h).y;
+    if (py < RULER_TOP) continue;
+    const is10 = Math.abs(y % 10) < 0.01, is5 = Math.abs(y % 5) < 0.01;
+    const tickW = is10 ? 11 : (is5 ? 7 : 4);
+    ctx.strokeStyle = is10 ? (Math.abs(y) < 0.01 ? '#38bdf8' : '#94a3b8') : '#475569';
+    ctx.beginPath(); ctx.moveTo(RULER_LEFT, py); ctx.lineTo(RULER_LEFT - tickW, py); ctx.stroke();
+    if (is10) ctx.fillText(String(Math.round(y)), 3, py + 3);
+  }
+
+  // Live glowing crosshair trackers on rulers
+  const tr = w2s(studio.snappedWorld.x, studio.snappedWorld.y, w, h);
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 2;
+  if (tr.x >= RULER_LEFT) { ctx.beginPath(); ctx.moveTo(tr.x, 0); ctx.lineTo(tr.x, RULER_TOP); ctx.stroke(); }
+  if (tr.y >= RULER_TOP)  { ctx.beginPath(); ctx.moveTo(0, tr.y); ctx.lineTo(RULER_LEFT, tr.y); ctx.stroke(); }
+
+  // Corner badge
+  ctx.fillStyle = '#0e1319';
+  ctx.fillRect(0, 0, RULER_LEFT, RULER_TOP);
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = 'bold 9px ui-monospace, monospace';
+  ctx.fillText('mm', 9, 16);
+}
+
+function initStudioEvents() {
+  const c = document.getElementById('canvas-studio');
+
+  const getCoords = (clientX, clientY) => {
+    const rect = c.getBoundingClientRect();
+    const sx = clientX - rect.left, sy = clientY - rect.top;
+    return { sx, sy, w: rect.width, h: rect.height, world: s2w(sx, sy, rect.width, rect.height) };
+  };
+
+  const updateHUD = () => {
+    const p = studio.snappedWorld;
+    document.getElementById('hud-coord').textContent = `${p.x.toFixed(1)}, ${p.y.toFixed(1)} mm`;
+    const rel = Math.abs(p.y) < 0.05 ? 'on XY' : (p.y > 0 ? `${p.y.toFixed(1)}mm above XY` : `${Math.abs(p.y).toFixed(1)}mm below XY`);
+    document.getElementById('hud-rel').textContent = rel;
+    if (studio.isDown && studio.startWorld) {
+      const dx = p.x - studio.startWorld.x, dy = p.y - studio.startWorld.y;
+      const len = Math.hypot(dx, dy);
+      const ang = Math.atan2(dy, dx) * RAD;
+      document.getElementById('hud-len').textContent = `${len.toFixed(1)} mm`;
+      document.getElementById('hud-ang').textContent = `${ang > 0 ? '+' : ''}${ang.toFixed(1)}°`;
+    } else {
+      document.getElementById('hud-len').textContent = '0.0 mm';
+      document.getElementById('hud-ang').textContent = '0.0°';
+    }
+  };
+
+  const onDown = (clientX, clientY, button) => {
+    const { sx, sy, world } = getCoords(clientX, clientY);
+    if (sx < RULER_LEFT || sy < RULER_TOP) return;
+
+    if (button === 1 || studio.tool === 'pan') {
+      studio.panStart = { sx, sy, px: studio.panX, py: studio.panY };
+      return;
+    }
+
+    // Check Unified Mini-Drafter drag/rotate/pivot
+    const dHit = hitTestDrafter(world.x, world.y);
+    if (dHit) {
+      studio.drafter.dragMode = dHit;
+      studio.drafter.offset = { x: world.x - studio.drafter.x, y: world.y - studio.drafter.y };
+      return;
+    }
+
+    const sn = snapPoint(world.x, world.y);
+    studio.snappedWorld = sn;
+    studio.snapTag = sn.tag;
+
+    // Instant One-Tap Measure Tool (tap 1 line -> length & angle; tap 2 lines -> included angle)
+    if (studio.tool === 'measure') {
+      const hitIdx = findLineNear(world.x, world.y);
+      if (hitIdx >= 0) {
+        if (studio.measureSel.length >= 2) studio.measureSel = [];
+        if (!studio.measureSel.includes(hitIdx)) studio.measureSel.push(hitIdx);
+        if (studio.measureSel.length === 1) {
+          const l = studio.shapes[hitIdx];
+          const len = Math.hypot(l.x2 - l.x1, l.y2 - l.y1);
+          const ang = Math.atan2(l.y2 - l.y1, l.x2 - l.x1) * RAD;
+          const acute = Math.min(Math.abs(ang), 180 - Math.abs(ang));
+          document.getElementById('measure-text').textContent =
+            `L: ${len.toFixed(1)}mm | ∠XY: ${ang > 0 ? '+' : ''}${ang.toFixed(1)}° (Acute: ${acute.toFixed(1)}°) | ΔX:${(l.x2-l.x1).toFixed(1)} ΔY:${(l.y2-l.y1).toFixed(1)}`;
+        } else if (studio.measureSel.length === 2) {
+          const l1 = studio.shapes[studio.measureSel[0]], l2 = studio.shapes[studio.measureSel[1]];
+          const a1 = Math.atan2(l1.y2 - l1.y1, l1.x2 - l1.x1) * RAD;
+          const a2 = Math.atan2(l2.y2 - l2.y1, l2.x2 - l2.x1) * RAD;
+          let diff = Math.abs(a1 - a2) % 180;
+          if (diff > 90) diff = 180 - diff;
+          document.getElementById('measure-text').textContent =
+            `Included Angle between 2 lines: ${diff.toFixed(1)}° (Supplement: ${(180 - diff).toFixed(1)}°)`;
+        }
+        drawStudio();
+        return;
+      }
+    }
+
+    if (studio.tool === 'select') {
+      const tol = 12 / studio.zoom;
+      const found = studio.points.find(p => Math.hypot(p.x - world.x, p.y - world.y) < tol);
+      studio.selectedPtId = found ? found.id : null;
+      updateInspector();
+      drawStudio();
+      return;
+    }
+
+    if (studio.tool === 'point') {
+      saveHistory();
+      const lbl = getCurrentLabel();
+      studio.points.push({ id: Date.now() + Math.random(), x: sn.x, y: sn.y, label: lbl });
+      studio.lastPt = { x: sn.x, y: sn.y };
+      advanceLabel();
+      drawStudio();
+      return;
+    }
+
+    if (studio.tool === 'vproj') {
+      saveHistory();
+      studio.shapes.push({ type: 'line', x1: sn.x, y1: sn.y + 80, x2: sn.x, y2: sn.y - 80, style: 'construction' });
+      drawStudio();
+      return;
+    }
+
+    if (studio.tool === 'hlocus') {
+      saveHistory();
+      studio.shapes.push({ type: 'line', x1: sn.x - 20, y1: sn.y, x2: sn.x + 110, y2: sn.y, style: 'locus' });
+      drawStudio();
+      return;
+    }
+
+    if (studio.tool === 'arc') {
+      if (studio.arcStep === 0) {
+        studio.arcCenter = { x: sn.x, y: sn.y };
+        studio.startWorld = { x: sn.x, y: sn.y };
+        studio.arcStep = 1;
+        studio.isDown = true;
+        updateCompassUI();
+        drawStudio();
+        return;
+      } else if (studio.arcStep === 1) {
+        const r = Math.hypot(sn.x - studio.arcCenter.x, sn.y - studio.arcCenter.y);
+        if (r > 0.8) {
+          studio.arcRadius = r;
+          studio.arcStartAng = Math.atan2(sn.y - studio.arcCenter.y, sn.x - studio.arcCenter.x);
+          studio.arcStep = 2;
+          document.getElementById('compass-rad').value = r.toFixed(1);
+          updateCompassUI();
+          drawStudio();
+        }
+        return;
+      } else if (studio.arcStep === 2) {
+        const a2 = Math.atan2(sn.y - studio.arcCenter.y, sn.x - studio.arcCenter.x);
+        const ccw = getArcSweepCCW(studio.arcStartAng, a2);
+        saveHistory();
+        studio.shapes.push({
+          type: 'arc',
+          cx: studio.arcCenter.x, cy: studio.arcCenter.y,
+          r: studio.arcRadius, a1: studio.arcStartAng, a2, ccw,
+          style: studio.style
+        });
+        studio.arcStep = 0;
+        studio.arcFlip = false;
+        document.getElementById('btn-flip-arc').classList.remove('active');
+        updateCompassUI();
+        drawStudio();
+        return;
+      }
+    }
+
+    studio.isDown = true;
+    studio.startWorld = { x: sn.x, y: sn.y };
+    updateHUD();
+    drawStudio();
+  };
+
+  const onMove = (clientX, clientY) => {
+    const { sx, sy, world } = getCoords(clientX, clientY);
+    studio.mouseScreen = { x: sx, y: sy };
+    studio.mouseWorld = world;
+
+    if (studio.panStart) {
+      studio.panX = studio.panStart.px + (sx - studio.panStart.sx);
+      studio.panY = studio.panStart.py + (sy - studio.panStart.sy);
+      drawStudio();
+      return;
+    }
+
+    if (studio.drafter.dragMode === 'pivot' || studio.drafter.dragMode === 'move') {
+      let nx = studio.drafter.dragMode === 'pivot' ? world.x : world.x - studio.drafter.offset.x;
+      let ny = studio.drafter.dragMode === 'pivot' ? world.y : world.y - studio.drafter.offset.y;
+      // Magnetically snap pivot to any marked point!
+      const tol = 11 / studio.zoom;
+      for (const pt of studio.points) {
+        if (Math.hypot(pt.x - nx, pt.y - ny) < tol) { nx = pt.x; ny = pt.y; break; }
+      }
+      studio.drafter.x = nx;
+      studio.drafter.y = ny;
+      drawStudio();
+      return;
+    }
+    if (studio.drafter.dragMode === 'rotate') {
+      let ang = Math.atan2(world.y - studio.drafter.y, world.x - studio.drafter.x) * RAD;
+      for (const a of [0, 30, 45, 60, 90, -30, -45, -60, -90, 180, -180]) {
+        if (Math.abs(ang - a) < 2.5) { ang = a; break; }
+      }
+      setDrafterAngle(ang);
+      return;
+    }
+
+    const sn = snapPoint(world.x, world.y, studio.isDown ? studio.startWorld : null);
+    studio.snappedWorld = sn;
+    studio.snapTag = sn.tag;
+    updateHUD();
+    drawStudio();
+  };
+
+  const onUp = () => {
+    studio.panStart = null;
+    studio.drafter.dragMode = null;
+    if (!studio.isDown) return;
+    studio.isDown = false;
+    const a = studio.startWorld, b = studio.snappedWorld;
+    if (a && b && Math.hypot(b.x - a.x, b.y - a.y) > 0.8) {
+      if (studio.tool === 'line') {
+        saveHistory();
+        studio.shapes.push({ type: 'line', x1: a.x, y1: a.y, x2: b.x, y2: b.y, style: studio.style });
+        studio.lastPt = { x: b.x, y: b.y };
+      } else if (studio.tool === 'circle') {
+        saveHistory();
+        studio.shapes.push({ type: 'circle', cx: a.x, cy: a.y, r: Math.hypot(b.x - a.x, b.y - a.y), style: studio.style });
+      } else if (studio.tool === 'arc' && studio.arcStep === 1) {
+        // User dragged from Center to Start point: advance smoothly to Step 2 (Sweep)
+        studio.arcRadius = Math.hypot(b.x - a.x, b.y - a.y);
+        studio.arcStartAng = Math.atan2(b.y - a.y, b.x - a.x);
+        studio.arcStep = 2;
+        document.getElementById('compass-rad').value = studio.arcRadius.toFixed(1);
+        updateCompassUI();
+      }
+    }
+    // Note: if user simply clicked Center (no drag), arcStep stays at 1 so they can click Start next!
+    drawStudio();
+  };
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && studio.tool === 'arc' && studio.arcStep > 0) {
+      cancelArc();
+      showToast('Compass arc cancelled');
+    }
+  });
+
+  c.addEventListener('mousedown', e => onDown(e.clientX, e.clientY, e.button));
+  window.addEventListener('mousemove', e => { if (activeTab === 'studio') onMove(e.clientX, e.clientY); });
+  window.addEventListener('mouseup', onUp);
+  c.addEventListener('wheel', e => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.12 : 1/1.12); }, { passive: false });
+
+  c.addEventListener('touchstart', e => { if (e.touches.length === 1) { e.preventDefault(); onDown(e.touches[0].clientX, e.touches[0].clientY, 0); } }, { passive: false });
+  c.addEventListener('touchmove', e => { if (e.touches.length === 1) { e.preventDefault(); onMove(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: false });
+  c.addEventListener('touchend', onUp);
+}
+
+/* ============================================================================
+   SECONDARY TAB 1: 3D LINES LAB
+   ============================================================================ */
+const l3 = { TL: 70, th: 30, ph: 45, h: 15, d: 20, uf: 0, yaw: -0.68, pitch: 0.42, drag: false, lx: 0, ly: 0 };
+
+function project3D(x, y, z, w, h, yaw, pitch, scale) {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const x1 = x*cy - y*sy, y1 = x*sy + y*cy;
+  const y2 = y1*cp - z*sp, z2 = y1*sp + z*cp;
+  const persp = 520 / (520 + y2 + 310);
+  return { sx: w*0.5 + x1*scale*persp, sy: h*0.54 - z2*scale*persp, depth: y2 };
+}
+
+function resetLines3D() {
+  l3.TL=70; l3.th=30; l3.ph=45; l3.h=15; l3.d=20; l3.uf=0;
+  syncL3();
+}
+
+function syncL3(src) {
+  if (l3.th + l3.ph > 90) {
+    if (src === 'th') l3.ph = Math.max(0, 90 - l3.th);
+    else l3.th = Math.max(0, 90 - l3.ph);
+  }
+  document.getElementById('l3-tl').value = l3.TL; document.getElementById('l3-tl-val').textContent = l3.TL + ' mm';
+  document.getElementById('l3-th').value = l3.th; document.getElementById('l3-th-val').textContent = l3.th + '°';
+  document.getElementById('l3-ph').value = l3.ph; document.getElementById('l3-ph-val').textContent = l3.ph + '°';
+  document.getElementById('l3-h').value = l3.h; document.getElementById('l3-h-val').textContent = l3.h + 'mm';
+  document.getElementById('l3-d').value = l3.d; document.getElementById('l3-d-val').textContent = l3.d + 'mm';
+  document.getElementById('l3-uf').value = l3.uf; document.getElementById('l3-uf-val').textContent = l3.uf + '°';
+
+  const dz = l3.TL*Math.sin(l3.th*DEG), dy = l3.TL*Math.sin(l3.ph*DEG);
+  const dx = Math.sqrt(Math.max(0, l3.TL*l3.TL - dz*dz - dy*dy));
+  const fvl = Math.hypot(dx, dz), tvl = Math.hypot(dx, dy);
+  document.getElementById('l3-fvl').textContent = fvl.toFixed(1) + ' mm';
+  document.getElementById('l3-tvl').textContent = tvl.toFixed(1) + ' mm';
+  document.getElementById('l3-alp').textContent = (Math.atan2(dz, dx)*RAD).toFixed(1) + '°';
+  document.getElementById('l3-bet').textContent = (Math.atan2(dy, dx)*RAD).toFixed(1) + '°';
+  drawL3_3D(dx, dy, dz);
+  drawL3_2D(dx, dy, dz);
+}
+
+function drawL3_3D(dx, dy, dz) {
+  const c = document.getElementById('canvas-l3-3d');
+  const { ctx, w, h } = setupHiDPI(c);
+  ctx.clearRect(0, 0, w, h);
+  const sc = Math.min(w, h) / 140;
+  const P = (x, y, z) => project3D(x - dx*0.5, y - 38, z - 32, w, h, l3.yaw, l3.pitch, sc);
+  const uf = l3.uf * DEG;
+  const rHP = (x, y) => ({ x, y: y*Math.cos(uf), z: -y*Math.sin(uf) });
+
+  // VP & HP planes
+  const x0 = -30, x1 = Math.max(85, dx + 30), ym = 105, zm = 105;
+  const drawQuad = (pts, fill, stroke) => {
+    ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = 1.2;
+    ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(p.sx,p.sy):ctx.moveTo(p.sx,p.sy)); ctx.closePath(); ctx.fill(); ctx.stroke();
+  };
+  drawQuad([P(x0,0,0), P(x1,0,0), P(x1,0,zm), P(x0,0,zm)], 'rgba(56,189,248,0.08)', 'rgba(56,189,248,0.35)');
+  const h1=rHP(x0,0), h2=rHP(x1,0), h3=rHP(x1,ym), h4=rHP(x0,ym);
+  drawQuad([P(h1.x,h1.y,h1.z), P(h2.x,h2.y,h2.z), P(h3.x,h3.y,h3.z), P(h4.x,h4.y,h4.z)], 'rgba(52,211,153,0.08)', 'rgba(52,211,153,0.35)');
+
+  // XY Line
+  const xy1 = P(x0,0,0), xy2 = P(x1,0,0);
+  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(xy1.sx, xy1.sy); ctx.lineTo(xy2.sx, xy2.sy); ctx.stroke();
+
+  const A = { x:0, y:l3.d, z:l3.h }, B = { x:dx, y:l3.d+dy, z:l3.h+dz };
+  const ap = P(A.x, 0, A.z), bp = P(B.x, 0, B.z);
+  const aH = rHP(A.x, A.y), bH = rHP(B.x, B.y);
+  const a = P(aH.x, aH.y, aH.z), b = P(bH.x, bH.y, bH.z);
+
+  if (l3.uf < 75) {
+    const pA = P(A.x, A.y, A.z), pB = P(B.x, B.y, B.z);
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.moveTo(pA.sx, pA.sy); ctx.lineTo(pB.sx, pB.sy); ctx.stroke();
+  }
+  ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(ap.sx, ap.sy); ctx.lineTo(bp.sx, bp.sy); ctx.stroke();
+  ctx.strokeStyle = '#38bdf8';
+  ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+}
+
+function drawL3_2D(dx, dy, dz) {
+  const c = document.getElementById('canvas-l3-2d');
+  const { ctx, w, h } = setupHiDPI(c);
+  ctx.clearRect(0, 0, w, h);
+  const sc = Math.min((w-70)/120, (h-50)/180);
+  const xyY = h*0.5, ox = w*0.24;
+  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(16, xyY); ctx.lineTo(w-16, xyY); ctx.stroke();
+
+  const apY = xyY - l3.h*sc, aY = xyY + l3.d*sc;
+  const bx = ox + dx*sc, bpY = xyY - (l3.h+dz)*sc, bY = xyY + (l3.d+dy)*sc;
+  const b1x = ox + l3.TL*Math.cos(l3.th*DEG)*sc, b2x = ox + l3.TL*Math.cos(l3.ph*DEG)*sc;
+
+  ctx.strokeStyle = 'rgba(52,211,153,0.5)'; ctx.setLineDash([5,4]); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(ox-10, bpY); ctx.lineTo(w-20, bpY); ctx.moveTo(ox-10, bY); ctx.lineTo(w-20, bY); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = 'rgba(251,191,36,0.75)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(ox, apY); ctx.lineTo(b1x, bpY); ctx.moveTo(ox, aY); ctx.lineTo(b2x, bY); ctx.stroke();
+  ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(ox, apY); ctx.lineTo(bx, bpY); ctx.stroke();
+  ctx.strokeStyle = '#38bdf8';
+  ctx.beginPath(); ctx.moveTo(ox, aY); ctx.lineTo(bx, bY); ctx.stroke();
+}
+
+/* ============================================================================
+   SECONDARY TAB 2: 3D SOLIDS & SECTIONS
+   ============================================================================ */
+const s3 = { type:'hex_prism', base:50, h:70, rot:0, secOn:true, chPct:50, ca:45, yaw:-0.6, pitch:0.4, drag:false, lx:0, ly:0 };
+
+function toggleS3Sec() {
+  s3.secOn = !s3.secOn;
+  const b = document.getElementById('s3-sec-btn');
+  b.textContent = s3.secOn ? 'ON' : 'OFF';
+  b.classList.toggle('active', s3.secOn);
+  drawS3All();
+}
+
+function clipPoly(poly, p0, n, keepBelow) {
+  const dist = p => ((p.x-p0.x)*n.x + (p.y-p0.y)*n.y + (p.z-p0.z)*n.z) * (keepBelow ? 1 : -1);
+  const out = [], cuts = [];
+  for (let i = 0; i < poly.length; i++) {
+    const A = poly[i], B = poly[(i+1)%poly.length], dA = dist(A), dB = dist(B);
+    const inA = dA <= 1e-5, inB = dB <= 1e-5;
+    if (inA && inB) out.push(B);
+    else if (inA && !inB) { const t = dA/(dA-dB), I = {x:A.x+t*(B.x-A.x), y:A.y+t*(B.y-A.y), z:A.z+t*(B.z-A.z)}; out.push(I); cuts.push(I); }
+    else if (!inA && inB) { const t = dA/(dA-dB), I = {x:A.x+t*(B.x-A.x), y:A.y+t*(B.y-A.y), z:A.z+t*(B.z-A.z)}; out.push(I, B); cuts.push(I); }
+  }
+  return { poly: out, cuts };
+}
+
+function computeS3() {
+  const r = s3.base / 2;
+  let sides = 6, pyr = false;
+  if (s3.type==='sq_prism') sides=4; else if (s3.type==='pent_prism') sides=5;
+  else if (s3.type==='sq_pyramid') { sides=4; pyr=true; } else if (s3.type==='pent_pyramid') { sides=5; pyr=true; }
+  else if (s3.type==='cone') { sides=24; pyr=true; } else if (s3.type==='cylinder') sides=24;
+
+  const bp = [], tp = [];
+  for (let i=0; i<sides; i++) {
+    const a = s3.rot*DEG + i*2*Math.PI/sides;
+    bp.push({ x:r*Math.cos(a), y:r*Math.sin(a), z:0 });
+    tp.push({ x:r*Math.cos(a), y:r*Math.sin(a), z:s3.h });
+  }
+  const faces = [[...bp].reverse()];
+  if (pyr) { const ap = {x:0,y:0,z:s3.h}; for (let i=0;i<sides;i++) faces.push([bp[i], bp[(i+1)%sides], ap]); }
+  else { faces.push([...tp]); for (let i=0;i<sides;i++) { const ni=(i+1)%sides; faces.push([bp[i], bp[ni], tp[ni], tp[i]]); } }
+
+  if (!s3.secOn) return { kept: faces, rem: [], sec: [], uv: [], hCut: 0 };
+  const hCut = (s3.chPct/100)*s3.h, ang = s3.ca*DEG;
+  const p0 = {x:0,y:0,z:hCut}, n = {x:-Math.sin(ang), y:0, z:Math.cos(ang)};
+  const kept = [], rem = [], cuts = [];
+  faces.forEach(f => {
+    const k = clipPoly(f, p0, n, true); if (k.poly.length>=3) kept.push(k.poly); k.cuts.forEach(c=>cuts.push(c));
+    const m = clipPoly(f, p0, n, false); if (m.poly.length>=3) rem.push(m.poly);
+  });
+  const uniq = [];
+  cuts.forEach(pt => { if (!uniq.some(u=>Math.hypot(u.x-pt.x,u.y-pt.y,u.z-pt.z)<0.4)) uniq.push(pt); });
+  let sec = [], uv = [];
+  if (uniq.length >= 3) {
+    const cx = uniq.reduce((s,p)=>s+p.x,0)/uniq.length, cy = uniq.reduce((s,p)=>s+p.y,0)/uniq.length, cz = uniq.reduce((s,p)=>s+p.z,0)/uniq.length;
+    const arr = uniq.map(p => {
+      const u = (p.x-cx)*Math.cos(ang) + (p.z-cz)*Math.sin(ang), v = p.y - cy;
+      return { p, u, v, a: Math.atan2(v, u) };
+    }).sort((a,b)=>a.a-b.a);
+    sec = arr.map(i=>i.p); uv = arr.map(i=>({u:i.u, v:i.v}));
+  }
+  return { kept, rem, sec, uv, hCut };
+}
+
+function hatchPoly(ctx, pts, color) {
+  if (pts.length < 3) return;
+  ctx.save();
+  ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.closePath();
+  ctx.fillStyle = 'rgba(52,211,153,0.16)'; ctx.fill(); ctx.clip();
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  pts.forEach(p=>{x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y);});
+  ctx.strokeStyle = color; ctx.lineWidth = 1;
+  for (let d=-(x1-x0+y1-y0); d<=x1-x0+y1-y0; d+=7) { ctx.beginPath(); ctx.moveTo(x0+d, y0); ctx.lineTo(x0+d-(y1-y0), y1); ctx.stroke(); }
+  ctx.restore();
+  ctx.strokeStyle = color; ctx.lineWidth = 1.8;
+  ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.closePath(); ctx.stroke();
+}
+
+function drawS3All() {
+  document.getElementById('s3-base-val').textContent = s3.base + ' mm';
+  document.getElementById('s3-h-val').textContent = s3.h + ' mm';
+  document.getElementById('s3-rot-val').textContent = s3.rot + '°';
+  document.getElementById('s3-ch-val').textContent = Math.round(s3.chPct*s3.h/100) + ' mm';
+  document.getElementById('s3-ca-val').textContent = s3.ca + '°';
+  const d = computeS3();
+
+  // 3D
+  const c3 = document.getElementById('canvas-s3-3d');
+  const { ctx, w, h } = setupHiDPI(c3);
+  ctx.clearRect(0, 0, w, h);
+  const sc = Math.min(w, h) / 135;
+  const P = pt => project3D(pt.x, pt.y, pt.z - s3.h*0.45, w, h, s3.yaw, s3.pitch, sc);
+  const list = d.kept.map(poly => { const pr = poly.map(P); return { pr, depth: pr.reduce((s,p)=>s+p.depth,0)/pr.length, sec:false }; });
+  if (d.sec.length>=3) { const pr = d.sec.map(P); list.push({ pr, depth: pr.reduce((s,p)=>s+p.depth,0)/pr.length - 0.5, sec:true }); }
+  list.sort((a,b)=>b.depth-a.depth);
+  list.forEach(it => {
+    ctx.beginPath(); it.pr.forEach((p,i)=>i?ctx.lineTo(p.sx,p.sy):ctx.moveTo(p.sx,p.sy)); ctx.closePath();
+    ctx.fillStyle = it.sec ? 'rgba(52,211,153,0.45)' : 'rgba(30,41,59,0.82)';
+    ctx.strokeStyle = it.sec ? '#34d399' : '#e2e8f0'; ctx.lineWidth = it.sec ? 2 : 1.3;
+    ctx.fill(); ctx.stroke();
+  });
+
+  // 2D
+  const c2 = document.getElementById('canvas-s3-2d');
+  const g2 = setupHiDPI(c2);
+  g2.ctx.clearRect(0, 0, g2.w, g2.h);
+  const s2 = Math.min(g2.w/210, g2.h/220), xyY = g2.h*0.52, cx = g2.w*0.34, tvY = xyY + (s3.base*0.65+14)*s2;
+  g2.ctx.strokeStyle = '#94a3b8'; g2.ctx.lineWidth = 1.5;
+  g2.ctx.beginPath(); g2.ctx.moveTo(14, xyY); g2.ctx.lineTo(g2.w-14, xyY); g2.ctx.stroke();
+
+  g2.ctx.strokeStyle = '#f8fafc'; g2.ctx.lineWidth = 1.8;
+  d.kept.forEach(poly => { g2.ctx.beginPath(); poly.forEach((p,i)=>i?g2.ctx.lineTo(cx+p.x*s2, xyY-p.z*s2):g2.ctx.moveTo(cx+p.x*s2, xyY-p.z*s2)); g2.ctx.closePath(); g2.ctx.stroke(); });
+  g2.ctx.strokeStyle = '#38bdf8'; g2.ctx.lineWidth = 1.5;
+  d.kept.forEach(poly => { g2.ctx.beginPath(); poly.forEach((p,i)=>i?g2.ctx.lineTo(cx+p.x*s2, tvY+p.y*s2):g2.ctx.moveTo(cx+p.x*s2, tvY+p.y*s2)); g2.ctx.closePath(); g2.ctx.stroke(); });
+
+  if (s3.secOn && d.sec.length >= 3) {
+    hatchPoly(g2.ctx, d.sec.map(p=>({x:cx+p.x*s2, y:tvY+p.y*s2})), '#34d399');
+    hatchPoly(g2.ctx, d.uv.map(p=>({x:g2.w*0.77+p.u*s2, y:g2.h*0.32+p.v*s2})), '#34d399');
+  }
+}
+
+function bindOrbit(id, obj, fn) {
+  const c = document.getElementById(id);
+  const down = (x,y) => { obj.drag=true; obj.lx=x; obj.ly=y; };
+  const move = (x,y) => { if(!obj.drag)return; obj.yaw+=(x-obj.lx)*0.01; obj.pitch=Math.max(-1.2,Math.min(1.2,obj.pitch+(y-obj.ly)*0.01)); obj.lx=x; obj.ly=y; fn(); };
+  c.addEventListener('mousedown', e=>down(e.clientX,e.clientY));
+  window.addEventListener('mousemove', e=>move(e.clientX,e.clientY));
+  window.addEventListener('mouseup', ()=>{ obj.drag=false; });
+  c.addEventListener('touchstart', e=>{ if(e.touches.length===1) down(e.touches[0].clientX,e.touches[0].clientY); }, {passive:true});
+  c.addEventListener('touchmove', e=>{ if(e.touches.length===1){ e.preventDefault(); move(e.touches[0].clientX,e.touches[0].clientY); } }, {passive:false});
+  c.addEventListener('touchend', ()=>{ obj.drag=false; });
+}
+
+function resizeActive() {
+  if (activeTab === 'studio') drawStudio();
+  else if (activeTab === 'lines3d') syncL3();
+  else if (activeTab === 'solids3d') drawS3All();
+}
+
+window.onload = function () {
+  initLabelChips();
+  initProblems();
+  initStudioEvents();
+
+  // Bind 3D Lines sliders
+  ['tl','th','ph','h','d','uf'].forEach(k => {
+    document.getElementById('l3-' + k).addEventListener('input', e => { l3[k === 'tl' ? 'TL' : k] = Number(e.target.value); syncL3(k); });
+  });
+  // Bind 3D Solids sliders
+  document.getElementById('s3-type').addEventListener('change', e => { s3.type = e.target.value; drawS3All(); });
+  document.getElementById('s3-base').addEventListener('input', e => { s3.base = Number(e.target.value); drawS3All(); });
+  document.getElementById('s3-h').addEventListener('input', e => { s3.h = Number(e.target.value); drawS3All(); });
+  document.getElementById('s3-rot').addEventListener('input', e => { s3.rot = Number(e.target.value); drawS3All(); });
+  document.getElementById('s3-ch').addEventListener('input', e => { s3.chPct = Number(e.target.value); drawS3All(); });
+  document.getElementById('s3-ca').addEventListener('input', e => { s3.ca = Number(e.target.value); drawS3All(); });
+
+  bindOrbit('canvas-l3-3d', l3, () => syncL3());
+  bindOrbit('canvas-s3-3d', s3, () => drawS3All());
+
+  window.addEventListener('resize', resizeActive);
+  drawStudio();
+};
+</script>
+</body>
+</html>
